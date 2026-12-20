@@ -127,7 +127,7 @@ button{border:0;border-radius:12px;padding:13px 15px;font-size:14px;font-weight:
 </section>
 <section class="card tab-panel" id="testPanel" hidden>
 <h2>Расчёт брака по тестовой европалете</h2>
-<div class="section-note">Укажи заполненность европалеты до сортировки, затем положение после сортировки внутренней палеты и отдельно — сколько стопок дополнительно положил на тестовую палету. Добавленное количество прибавляется к полученному после сортировки.</div>
+<div class="section-note">Укажи заполненность европалеты до сортировки, затем положение после сортировки внутренней палеты и отдельно — сколько стопок дополнительно положил на тестовую палету. Если конечная позиция меньше начальной, автоматически учитывается переход на следующую европалету. Добавленное количество прибавляется к полученному после сортировки.</div>
 <h3>1. Было на европалете до сортировки</h3>
 <div class="grid"><div class="field"><label for="testBeforeRows">Полных рядов</label><input id="testBeforeRows" type="number" min="0" step="1" value="0"></div><div class="field"><label for="testBeforeStacks">Стопок в следующем ряду</label><input id="testBeforeStacks" type="number" min="0" step="1" value="0"></div></div>
 <h3>2. Получилось после сортировки внутренней палеты</h3>
@@ -151,15 +151,15 @@ $('testCalculate').addEventListener('click',()=>{
  const p=active(),ids=['testBeforeRows','testBeforeStacks','testAfterRows','testAfterStacks','testAddedRows','testAddedStacks'],v=ids.map(testInt),w=$('testWarning');
  const [br,bs,ar,as,dr,ds]=v;
  if(v.some(x=>!Number.isSafeInteger(x)||x<0)){w.textContent='Во всех полях укажи целые неотрицательные числа.';w.style.display='block';return}
- if([br,ar].some(x=>x>p.rows)||[bs,as,ds].some(x=>x>=p.perRow)||dr>p.rows){w.textContent=`Проверь количество: в ряду максимум ${p.perRow} стопок, на европалете ${p.rows} рядов.`;w.style.display='block';return}
+ if([br,ar,dr].some(x=>x>=p.rows)||[bs,as,ds].some(x=>x>=p.perRow)){w.textContent=`Проверь количество: допустимо от 0 до ${p.rows-1} рядов и от 0 до ${p.perRow-1} стопок в неполном ряду.`;w.style.display='block';return}
  const before=br*p.perRow+bs,after=ar*p.perRow+as,added=dr*p.perRow+ds,capacity=p.rows*p.perRow;
- if(before>capacity||after>capacity||added>capacity){w.textContent='Количество рядов и стопок превышает вместимость европалеты.';w.style.display='block';return}
- const sorted=after-before;
- if(sorted<0){w.textContent='После сортировки на европалете стало меньше, чем было до неё. Проверь исходные данные.';w.style.display='block';return}
+ // Если конечная позиция меньше начальной, значит перешли на следующую европалету.
+ const transitioned=after<before?1:0;
+ const sorted=transitioned*capacity+after-before;
  const goodStacks=sorted+added,goodLabels=goodStacks*p.perStack,defect=p.inner-goodLabels;
  if(goodLabels>p.inner){w.textContent=`Получилось ${goodLabels.toLocaleString('ru-RU')} годных этикеток — это больше, чем во внутренней палете (${p.inner.toLocaleString('ru-RU')}). Проверь данные.`;w.style.display='block';return}
  w.style.display='none';$('testSortedLabels').textContent=fmt(sorted*p.perStack);$('testAddedLabels').textContent=fmt(added*p.perStack);$('testGoodLabels').textContent=fmt(goodLabels);$('testDefect').textContent=fmt(defect);$('testDefect').className=defect===0?'green':'red';
- $('testFormula').innerHTML=`Было до сортировки: ${br} × ${p.perRow} + ${bs} = <b>${fmt(before)} стопок</b>.<br>Стало после сортировки: ${ar} × ${p.perRow} + ${as} = <b>${fmt(after)} стопок</b>.<br>Получено при сортировке: ${fmt(after)} − ${fmt(before)} = <b>${fmt(sorted)} стопок</b> (${fmt(sorted*p.perStack)} этикеток).<br>Добавлено на тестовую: ${dr} × ${p.perRow} + ${ds} = <b>${fmt(added)} стопок</b> (${fmt(added*p.perStack)} этикеток).<br>Всего годных: (${fmt(sorted)} + ${fmt(added)}) × ${p.perStack} = <b>${fmt(goodLabels)}</b>.<br>Брак: ${fmt(p.inner)} − ${fmt(goodLabels)} = <b>${fmt(defect)}</b>.`;
+ $('testFormula').innerHTML=`Было до сортировки: ${br} × ${p.perRow} + ${bs} = <b>${fmt(before)} стопок</b>.<br>Стало после сортировки: ${ar} × ${p.perRow} + ${as} = <b>${fmt(after)} стопок</b>.<br>Переход на следующую европалету: <b>${transitioned?'да':'нет'}</b>; вместимость европалеты: ${fmt(capacity)} стопок.<br>Получено при сортировке: (${transitioned} × ${fmt(capacity)}) + ${fmt(after)} − ${fmt(before)} = <b>${fmt(sorted)} стопок</b> (${fmt(sorted*p.perStack)} этикеток).<br>Добавлено на тестовую: ${dr} × ${p.perRow} + ${ds} = <b>${fmt(added)} стопок</b> (${fmt(added*p.perStack)} этикеток).<br>Всего годных: (${fmt(sorted)} + ${fmt(added)}) × ${p.perStack} = <b>${fmt(goodLabels)}</b>.<br>Брак: ${fmt(p.inner)} − ${fmt(goodLabels)} = <b>${fmt(defect)}</b>.`;
 });
 
 </script>
@@ -287,15 +287,15 @@ $('testCalculate').addEventListener('click',()=>{
  const p=active(),ids=['testBeforeRows','testBeforeStacks','testAfterRows','testAfterStacks','testAddedRows','testAddedStacks'],v=ids.map(testInt),w=$('testWarning');
  const [br,bs,ar,as,dr,ds]=v;
  if(v.some(x=>!Number.isSafeInteger(x)||x<0)){w.textContent='Во всех полях укажи целые неотрицательные числа.';w.style.display='block';return}
- if([br,ar].some(x=>x>p.rows)||[bs,as,ds].some(x=>x>=p.perRow)||dr>p.rows){w.textContent=`Проверь количество: в ряду максимум ${p.perRow} стопок, на европалете ${p.rows} рядов.`;w.style.display='block';return}
+ if([br,ar,dr].some(x=>x>=p.rows)||[bs,as,ds].some(x=>x>=p.perRow)){w.textContent=`Проверь количество: допустимо от 0 до ${p.rows-1} рядов и от 0 до ${p.perRow-1} стопок в неполном ряду.`;w.style.display='block';return}
  const before=br*p.perRow+bs,after=ar*p.perRow+as,added=dr*p.perRow+ds,capacity=p.rows*p.perRow;
- if(before>capacity||after>capacity||added>capacity){w.textContent='Количество рядов и стопок превышает вместимость европалеты.';w.style.display='block';return}
- const sorted=after-before;
- if(sorted<0){w.textContent='После сортировки на европалете стало меньше, чем было до неё. Проверь исходные данные.';w.style.display='block';return}
+ // Если конечная позиция меньше начальной, значит перешли на следующую европалету.
+ const transitioned=after<before?1:0;
+ const sorted=transitioned*capacity+after-before;
  const goodStacks=sorted+added,goodLabels=goodStacks*p.perStack,defect=p.inner-goodLabels;
  if(goodLabels>p.inner){w.textContent=`Получилось ${goodLabels.toLocaleString('ru-RU')} годных этикеток — это больше, чем во внутренней палете (${p.inner.toLocaleString('ru-RU')}). Проверь данные.`;w.style.display='block';return}
  w.style.display='none';$('testSortedLabels').textContent=fmt(sorted*p.perStack);$('testAddedLabels').textContent=fmt(added*p.perStack);$('testGoodLabels').textContent=fmt(goodLabels);$('testDefect').textContent=fmt(defect);$('testDefect').className=defect===0?'green':'red';
- $('testFormula').innerHTML=`Было до сортировки: ${br} × ${p.perRow} + ${bs} = <b>${fmt(before)} стопок</b>.<br>Стало после сортировки: ${ar} × ${p.perRow} + ${as} = <b>${fmt(after)} стопок</b>.<br>Получено при сортировке: ${fmt(after)} − ${fmt(before)} = <b>${fmt(sorted)} стопок</b> (${fmt(sorted*p.perStack)} этикеток).<br>Добавлено на тестовую: ${dr} × ${p.perRow} + ${ds} = <b>${fmt(added)} стопок</b> (${fmt(added*p.perStack)} этикеток).<br>Всего годных: (${fmt(sorted)} + ${fmt(added)}) × ${p.perStack} = <b>${fmt(goodLabels)}</b>.<br>Брак: ${fmt(p.inner)} − ${fmt(goodLabels)} = <b>${fmt(defect)}</b>.`;
+ $('testFormula').innerHTML=`Было до сортировки: ${br} × ${p.perRow} + ${bs} = <b>${fmt(before)} стопок</b>.<br>Стало после сортировки: ${ar} × ${p.perRow} + ${as} = <b>${fmt(after)} стопок</b>.<br>Переход на следующую европалету: <b>${transitioned?'да':'нет'}</b>; вместимость европалеты: ${fmt(capacity)} стопок.<br>Получено при сортировке: (${transitioned} × ${fmt(capacity)}) + ${fmt(after)} − ${fmt(before)} = <b>${fmt(sorted)} стопок</b> (${fmt(sorted*p.perStack)} этикеток).<br>Добавлено на тестовую: ${dr} × ${p.perRow} + ${ds} = <b>${fmt(added)} стопок</b> (${fmt(added*p.perStack)} этикеток).<br>Всего годных: (${fmt(sorted)} + ${fmt(added)}) × ${p.perStack} = <b>${fmt(goodLabels)}</b>.<br>Брак: ${fmt(p.inner)} − ${fmt(goodLabels)} = <b>${fmt(defect)}</b>.`;
 });
 
 </script>
