@@ -1,4 +1,4 @@
-<!doctype html>
+!doctype html>
 <html lang="ru">
 <head>
 <meta charset="utf-8">
@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#130f20">
 <title>Калькулятор брака внутренних палет</title>
 <style>
-:root{color-scheme:dark;--bg:#100d19;--card:#1c1729;--line:#382e50;--text:#f4f0ff;--muted:#aaa0bd;--purple:#a58aff;--purple2:#7654d8;--green:#78d9a8;--red:#ff8585;--amber:#ffd18a}
+:root{color-scheme:dark;--card:#1c1729;--line:#382e50;--text:#f4f0ff;--muted:#aaa0bd;--purple:#a58aff;--purple2:#7654d8;--green:#78d9a8;--red:#ff8585;--amber:#ffd18a}
 *{box-sizing:border-box}
 body{margin:0;padding:20px 13px 42px;background:linear-gradient(155deg,#1b1430,#0e0c16 65%);color:var(--text);font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
 main{max-width:760px;margin:auto}
@@ -21,11 +21,10 @@ h3{font-size:14px;margin:16px 0 10px;color:#ded5f7}
 .field input,.field select{width:100%;background:#100d19;color:var(--text);border:1px solid var(--line);border-radius:11px;padding:13px 11px;font-size:17px;outline:none;min-width:0}
 .field input:focus,.field select:focus{border-color:var(--purple)}
 button{border:0;border-radius:12px;padding:13px 15px;font-size:14px;font-weight:750;cursor:pointer}
-button:disabled{opacity:.45;cursor:not-allowed}
 .primary{background:linear-gradient(135deg,var(--purple),var(--purple2));color:#fff;width:100%;margin-top:14px}
 .secondary{background:#302744;color:var(--text)}
 .danger{background:#3a202a;color:#ffb1b1}
-.info{font-size:13px;color:var(--muted);line-height:1.5;margin-top:12px}
+.info,.section-note{font-size:13px;color:var(--muted);line-height:1.5;margin-top:12px}
 .notice{display:none;margin-top:12px;padding:12px;border-radius:11px;line-height:1.45;font-size:13px;background:#392a19;color:var(--amber);border:1px solid #6b512b}
 .success{display:none;margin-top:12px;padding:12px;border-radius:11px;line-height:1.45;font-size:13px;background:#183326;color:var(--green);border:1px solid #285b42}
 .resultgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -44,7 +43,6 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .pill{display:inline-block;background:#302744;color:#d9ceff;padding:4px 8px;border-radius:99px;font-size:11px;margin-left:5px}
 .product-top{display:grid;grid-template-columns:1fr auto;gap:9px;align-items:end}
 .product-top .field{min-width:0}
-.product-top button{white-space:nowrap}
 .product-list{display:grid;gap:9px;margin-top:12px}
 .product-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px;background:#120f1d;border:1px solid var(--line);border-radius:12px}
 .product-row strong{display:block;font-size:14px}
@@ -52,28 +50,28 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .product-row .actions{margin:0;flex-shrink:0}
 .product-row .actions button{padding:9px 10px;font-size:12px}
 .manager{border-top:1px solid var(--line);margin-top:16px;padding-top:14px}
-.manager[hidden],.form-area[hidden]{display:none}
+.form-area[hidden]{display:none}
 .form-area{margin-top:14px;padding:14px;border:1px solid var(--line);border-radius:13px;background:#151120}
-.form-area .actions{margin-top:12px}
-.section-note{font-size:12px;color:var(--muted);line-height:1.5}
-@media(max-width:420px){
- h1{font-size:24px}.card{padding:14px}.stat strong{font-size:18px}
- .field input,.field select{font-size:16px}
- .product-top{grid-template-columns:1fr}.product-top button{width:100%}
- .product-row{align-items:flex-start;flex-direction:column}.product-row .actions{width:100%}
-}
+.product-thumb{width:62px;height:62px;object-fit:cover;border-radius:9px;border:1px solid var(--line);background:#100d19;cursor:zoom-in;flex-shrink:0}
+.product-main{display:flex;align-items:center;gap:10px;min-width:0}
+.product-row>div:first-child{min-width:0}
+#photoViewer{position:fixed;inset:0;background:#000e;z-index:99;display:none;align-items:center;justify-content:center;padding:18px}
+#photoViewer.open{display:flex}
+#photoViewer img{max-width:100%;max-height:88vh;object-fit:contain;border-radius:12px}
+#photoViewer button{position:absolute;top:18px;right:18px;background:#302744;color:white}
+@media(max-width:420px){h1{font-size:24px}.card{padding:14px}.stat strong{font-size:18px}.field input,.field select{font-size:16px}.product-top{grid-template-columns:1fr}.product-row{align-items:flex-start;flex-direction:column}.product-row .actions{width:100%}}
 </style>
 </head>
 <body>
 <main>
 <div class="eyebrow">Производственный калькулятор</div>
 <h1>Брак внутренних палет</h1>
-<div class="lead">Работай по порядку: выбери продукт, запиши положение европалеты до сортировки, затем посчитай, что получилось после сортировки одной внутренней палеты. Калькулятор сам переведёт стопки в годные этикетки и брак.</div>
+<div class="lead">Выбери продукт. Перед сортировкой укажи заполненность текущей европалеты. После сортировки одной внутренней палеты укажи остаток на последней европалете. Закрытие полной европалеты приложение определит автоматически.</div>
 
 <section class="card">
 <h2>Сначала выбери продукт</h2>
 <div class="product-top">
-  <div class="field"><label for="productSelect">Выбери продукт</label><select id="productSelect"></select></div>
+  <div class="field"><label for="productSelect">Продукт</label><select id="productSelect"></select></div>
   <button class="secondary" id="newProductTop" type="button">＋ Новый</button>
 </div>
 <div class="resultgrid" style="margin-top:12px">
@@ -82,319 +80,345 @@ button:disabled{opacity:.45;cursor:not-allowed}
   <div class="stat"><small>Стопок в ряду</small><strong id="cfgPerRow">—</strong></div>
   <div class="stat"><small>Рядов на европалете</small><strong id="cfgRows">—</strong></div>
 </div>
-<div class="info" id="capacityInfo"></div><div class="formula">Параметры сверху показывают, как устроена палета именно этого продукта. Если работаешь с другим продуктом, сначала выбери его в списке. Не используй параметры HEETS для другого продукта.</div>
+<div class="info" id="capacityInfo"></div>
+<div class="info" id="cloudStatus">Общий каталог не подключён. Для синхронизации настрой облачную базу.</div>
+<button class="secondary" id="refreshCatalog" type="button" style="width:100%;margin-top:10px">Обновить общий каталог</button>
+<div id="activePhotoWrap" style="display:none;margin-top:12px"><img id="activePhoto" alt="Образец этикетки" style="width:100%;max-height:260px;object-fit:contain;background:#100d19;border:1px solid var(--line);border-radius:12px;cursor:zoom-in"></div>
+<div class="formula">Стандартный профиль HEETS: 93 600 этикеток во внутренней палете, 260 этикеток в стопке, 56 стопок в ряду, 12 рядов на европалете.</div>
 </section>
 
 <section class="card">
-<h2>1. Перед началом сортировки — начальное положение</h2>
-<p class="section-note">Перед сортировкой текущей внутренней палеты посмотри на европалету, на которую продолжаешь складывать продукцию. Введи её заполненность на этот момент: полные ряды и дополнительные стопки в следующем ряду. После сохранения расчёта программа сама перенесёт конечный остаток в начало следующего цикла.</p>
+<h2>1. До сортировки — начальное положение</h2>
+<p class="section-note">Посмотри на европалету, на которую сейчас складывается продукция. Введи количество уже готовых полных рядов и стопок в следующем неполном ряду. Если европалета новая и пустая, оставь оба поля равными нулю.</p>
 <div class="grid">
- <div class="field"><label for="startRows">Полных рядов уже было на европалете</label><input id="startRows" type="number" min="0" step="1" value="0"></div>
- <div class="field"><label for="startPacks">Дополнительных стопок в следующем ряду уже было</label><input id="startPacks" type="number" min="0" step="1" value="0"></div>
+ <div class="field"><label for="startRows">Полных рядов уже было</label><input id="startRows" type="number" min="0" step="1" value="0"></div>
+ <div class="field"><label for="startPacks">Стопок сверх полных рядов уже было</label><input id="startPacks" type="number" min="0" step="1" value="0"></div>
 </div>
-<div class="formula"><b>Как понять, что вводить:</b><br>
-• Если европалета пустая — оставь оба поля по 0.<br>
-• Если на ней уже 3 полных ряда и ещё 12 стопок в следующем ряду — введи 3 и 12.<br>
-• Считай только то, что уже находилось на европалете ДО начала текущей сортировки. Это не продукция текущей внутренней палеты.</div>
+<div class="formula"><b>Пример:</b> на европалете до начала сортировки 6 полных рядов и ещё 12 стопок в следующем ряду. Введи 6 и 12. Если она пустая — 0 и 0.</div>
 </section>
 
 <section class="card">
-<h2>2. После сортировки — конечное положение</h2>
-<p class="section-note">После сортировки одной внутренней палеты посмотри на европалету, на которой остановилась работа. Введи, сколько на последней, ещё не полной европалете осталось полных рядов и дополнительных стопок. Количество закрытых европалет вручную вводить НЕ нужно — калькулятор определит его автоматически.</p>
+<h2>2. После сортировки одной внутренней палеты</h2>
+<p class="section-note">Когда отсортировал одну внутреннюю палету, посмотри на последнюю европалету, на которой осталась продукция. Укажи только её заполненность. Число полностью закрытых европалет вводить не нужно.</p>
 <div class="grid">
  <div class="field"><label for="endRows">Полных рядов на последней европалете</label><input id="endRows" type="number" min="0" step="1" value="0"></div>
- <div class="field"><label for="endPacks">Дополнительных стопок в следующем неполном ряду</label><input id="endPacks" type="number" min="0" step="1" value="0"></div>
+ <div class="field"><label for="endPacks">Стопок сверх полных рядов на ней</label><input id="endPacks" type="number" min="0" step="1" value="0"></div>
 </div>
-<div class="formula"><b>Как заполнять:</b><br>
-• Считай только остаток на последней, незакрытой европалете.<br>
-• Если за время сортировки текущая европалета заполнилась и ты начал новую — укажи заполненность новой европалеты.<br>
-• Если последняя европалета пустая — введи 0 рядов и 0 стопок.<br>
-• Не прибавляй начальный остаток вручную. Программа сравнит начальное и конечное положение и сама определит, закрылась ли европалета.</div>
-<div class="info"><b>Пример:</b> перед сортировкой было 6 рядов и 12 стопок. После сортировки первая европалета закрылась, а на следующей осталось 6 рядов и 0 стопок. Введи в конце: 6 рядов и 0 стопок. Калькулятор автоматически учтёт одну закрытую европалету.</div>
+<div class="formula"><b>Как считать:</b><br>
+• Если предыдущая европалета заполнилась и ты начал новую — укажи ряды и стопки на новой, последней европалете.<br>
+• Если после сортировки европалета заполнена ровно и следующая ещё пустая — укажи 0 и 0.<br>
+• Не прибавляй начальный остаток вручную: приложение само учитывает его и определяет закрытие одной европалеты.</div>
 <div id="warning" class="notice"></div>
-<button class="primary" id="calculate" type="button">Рассчитать брак и сохранить эту внутреннюю палету</button>
+<button class="primary" id="calculate" type="button">Рассчитать и сохранить внутреннюю палету</button>
 </section>
 
 <section class="card">
-<h2>3. Результат — что записать в учёт</h2>
+<h2>3. Результат</h2>
 <div class="resultgrid">
  <div class="stat"><small>Отсортировано стопок</small><strong id="goodStacks">—</strong></div>
  <div class="stat"><small>Годные этикетки</small><strong id="goodLabels">—</strong></div>
  <div class="stat"><small>Брак</small><strong id="defect">—</strong></div>
- <div class="stat"><small>Конечное положение</small><strong id="endPosition">—</strong></div>
+ <div class="stat"><small>Закрыто европалет</small><strong id="closedResult">—</strong></div>
 </div>
-<div class="formula" id="formula">После заполнения полей нажми «Рассчитать брак». Здесь появится разбор вычисления. «Годные этикетки» — количество, которое прошло сортировку; «Брак» — остаток от общего количества этикеток во внутренней палете.</div>
+<div class="formula" id="formula">Заполни данные до и после сортировки и нажми кнопку расчёта.</div>
 </section>
 
 <section class="card">
-<h2>История сортировки — <span id="historyProductName">текущий продукт</span></h2>
+<h2>История — <span id="historyProductName">продукт</span></h2>
 <div id="history" class="history-empty">Записей пока нет.</div>
 <div class="actions">
 <button class="secondary" id="undo" type="button">Отменить последнюю</button>
 <button class="danger" id="reset" type="button">Сбросить историю</button>
 </div>
-<div class="info">История и перенос остатка хранятся отдельно для каждого продукта на этом устройстве и в этом браузере.</div>
+<div class="info">История и остаток хранятся отдельно для каждого продукта на этом устройстве и в этом браузере.</div>
 </section>
 
-<section class="card" id="productManager">
+<section class="card">
 <h2>Настройки продуктов</h2>
-<div class="section-note">Добавляй продукты и задавай параметры полностью с нуля. При изменении параметров существующего продукта его старая история сохраняется, а новая сортировка начинается с пустой европалеты, чтобы не смешивать остатки от разных конфигураций.</div>
-<div class="manager" id="manager">
-  <div class="product-list" id="productList"></div>
-  <div class="form-area" id="productForm" hidden>
-    <h3 id="formTitle">Новый продукт</h3>
-    <div class="grid">
-      <div class="field" style="grid-column:1/-1"><label for="pName">Название продукта</label><input id="pName" type="text" maxlength="60" placeholder="Например, Продукт А"></div>
-      <div class="field"><label for="pInner">Этикеток во внутренней палете</label><input id="pInner" type="number" min="1" step="1"></div>
-      <div class="field"><label for="pStack">Этикеток в одной стопке</label><input id="pStack" type="number" min="1" step="1"></div>
-      <div class="field"><label for="pPerRow">Стопок в одном ряду</label><input id="pPerRow" type="number" min="1" step="1"></div>
-      <div class="field"><label for="pRows">Рядов на европалете</label><input id="pRows" type="number" min="1" step="1"></div>
-    </div>
-    <div class="notice" id="formWarning"></div>
-    <div class="actions">
-      <button class="primary" id="saveProduct" type="button">Сохранить продукт</button>
-      <button class="secondary" id="cancelProduct" type="button">Отмена</button>
-    </div>
-  </div>
-  <button class="secondary" id="newProductBottom" type="button" style="width:100%;margin-top:12px">＋ Добавить продукт</button>
+<div class="section-note">У каждого продукта свои параметры, история и остаток. При изменении параметров остаток сбрасывается на пустую европалету, история сохраняется.</div>
+<div class="manager">
+<div class="product-list" id="productList"></div>
+<div class="form-area" id="productForm" hidden>
+<h3 id="formTitle">Новый продукт</h3>
+<div class="grid">
+<div class="field" style="grid-column:1/-1"><label for="pName">Название продукта</label><input id="pName" type="text" maxlength="60"></div>
+<div class="field" style="grid-column:1/-1">
+<label for="pPhoto">Фотография этикетки (камера или галерея)</label>
+<input id="pPhoto" type="file" accept="image/*" capture="environment">
+<div id="photoPreviewWrap" hidden style="margin-top:10px"><img id="photoPreview" alt="Предпросмотр этикетки" style="width:100%;max-height:220px;object-fit:contain;background:#100d19;border-radius:10px;cursor:zoom-in"><button class="secondary" id="removePhoto" type="button" style="width:100%;margin-top:8px">Убрать выбранное фото</button></div>
+<div class="info">Фото сохраняется в общем каталоге и доступно всем сотрудникам. Нажми на фото, чтобы увеличить.</div>
+</div>
+<div class="field"><label for="pInner">Этикеток во внутренней палете</label><input id="pInner" type="number" min="1"></div>
+<div class="field"><label for="pStack">Этикеток в стопке</label><input id="pStack" type="number" min="1"></div>
+<div class="field"><label for="pPerRow">Стопок в ряду</label><input id="pPerRow" type="number" min="1"></div>
+<div class="field"><label for="pRows">Рядов на европалете</label><input id="pRows" type="number" min="1"></div>
+</div>
+<div id="formWarning" class="notice"></div>
+<div class="actions">
+<button class="primary" id="saveProduct" type="button">Сохранить</button>
+<button class="secondary" id="cancelProduct" type="button">Отмена</button>
+</div>
+</div>
+<button class="secondary" id="newProductBottom" type="button" style="width:100%;margin-top:12px">＋ Добавить продукт</button>
 </div>
 <div id="storageNotice" class="success"></div>
+<div class="info">Общие продукты и фотографии хранятся в облаке. История расчётов и остатки остаются только на этом устройстве.</div>
 </section>
 </main>
-
+<div id="photoViewer" aria-modal="true" role="dialog"><button type="button" id="closePhotoViewer">Закрыть ✕</button><img id="viewerImage" alt="Увеличенная фотография этикетки"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
+// ВСТАВЬ СЮДА URL ПРОЕКТА И ANON/PUBLISHABLE KEY ИЗ SUPABASE.
+// Это публичные клиентские данные; service_role key сюда вставлять НЕЛЬЗЯ.
+const SUPABASE_URL = "https://dvqflsszsvltaktidgkk.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_MCvLoGv0JCSLaFCbi0BCcg_ViAQGNFL";
+const STORAGE_BUCKET = "product-labels";
+const cloudConfigured = () => window.supabase && SUPABASE_URL.startsWith("https://") && !SUPABASE_URL.includes("ВСТАВЬ") && SUPABASE_ANON_KEY.length > 20 && !SUPABASE_ANON_KEY.includes("ВСТАВЬ");
+const cloud = cloudConfigured() ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+let pendingPhoto = null, photoRemoved = false, cloudBusy = false;
 const STORAGE_KEY='productionPalletCalculator_products_v3';
+const OLD_KEYS=['productionPalletCalculatorMultiProducts_v1','productionPalletCalculator_products_v1'];
 const $=id=>document.getElementById(id);
 const fmt=n=>Math.round(n).toLocaleString('ru-RU');
 const makeId=()=>`p_${Date.now().toString(36)}_${Math.random().toString(36).slice(2,8)}`;
-
-const defaultProduct={
- id:'default_93600',name:'HEETS',
- inner:93600,perStack:260,perRow:56,rows:12,
- startRows:0,startPacks:0,history:[]
-};
-let products=[];
-let selectedId=defaultProduct.id;
-let editingId=null;
-let currentResult=null;
+const defaultProduct={id:'default_93600',name:'HEETS',inner:93600,perStack:260,perRow:56,rows:12,startRows:0,startPacks:0,history:[]};
+let products=[],selectedId=defaultProduct.id,editingId=null;
 
 function normalizeProduct(p){
- return {
-  id:p.id||makeId(),name:String(p.name||'Без названия'),
-  inner:Number(p.inner)||93600,perStack:Number(p.perStack)||260,
-  perRow:Number(p.perRow)||56,rows:Number(p.rows)||12,
-  startRows:Number.isInteger(p.startRows)?p.startRows:0,
-  startPacks:Number.isInteger(p.startPacks)?p.startPacks:0,
-  history:Array.isArray(p.history)?p.history:[]
- };
+ return {id:String(p.id||makeId()),name:String(p.name||'Без названия'),inner:Number(p.inner)||93600,perStack:Number(p.perStack)||260,perRow:Number(p.perRow)||56,rows:Number(p.rows)||12,startRows:Number.isInteger(p.startRows)?p.startRows:0,startPacks:Number.isInteger(p.startPacks)?p.startPacks:0,history:Array.isArray(p.history)?p.history:[],photoUrl:p.photoUrl||null,photoPath:p.photoPath||null};
 }
 function loadData(){
+ let data=null;
  try{
-  const raw=localStorage.getItem(STORAGE_KEY);
-  if(raw){
-   const data=JSON.parse(raw);
-   if(Array.isArray(data.products)&&data.products.length){
-    products=data.products.map(normalizeProduct);
-    const standard=products.find(p=>p.id==='default_93600');
-    if(standard){
-     standard.name='HEETS';
-     standard.startRows=0;
-     standard.startPacks=0;
-     localStorage.setItem(STORAGE_KEY,JSON.stringify({products,selectedId:data.selectedId}));
-    }
-    selectedId=products.some(p=>p.id===data.selectedId)?data.selectedId:products[0].id;
-    return;
+  const current=localStorage.getItem(STORAGE_KEY);
+  if(current)data=JSON.parse(current);
+  if(!data){
+   for(const key of OLD_KEYS){
+    const old=localStorage.getItem(key);
+    if(old){data=JSON.parse(old);break}
    }
   }
- }catch(e){}
- products=[{...defaultProduct,history:[]}];
- selectedId=defaultProduct.id;
- saveData();
+ }catch(e){data=null}
+ if(data&&Array.isArray(data.products)&&data.products.length){
+  products=data.products.map(normalizeProduct);
+  let standard=products.find(p=>p.id==='default_93600')||products.find(p=>p.id==='default');
+  if(standard){
+   standard.name='HEETS';
+   // Reset legacy initial residue only once when migrating from the previous storage key.
+   if(!localStorage.getItem(STORAGE_KEY)){standard.startRows=0;standard.startPacks=0;}
+   if(standard.id==='default')standard.id='default_93600';
+  } else products.unshift({...defaultProduct,history:[]});
+  selectedId=products.some(p=>p.id===data.selectedId)?data.selectedId:products[0].id;
+  saveData();return;
+ }
+ products=[{...defaultProduct,history:[]}];selectedId=defaultProduct.id;saveData();
 }
 function saveData(){
- try{
-  localStorage.setItem(STORAGE_KEY,JSON.stringify({products,selectedId}));
-  $('storageNotice').textContent='Изменения сохранены на этом устройстве.';
-  $('storageNotice').style.display='block';
- }catch(e){
-  $('storageNotice').textContent='Не удалось сохранить данные браузера. Проверь настройки приватного режима или свободное место.';
-  $('storageNotice').style.display='block';
- }
+ try{localStorage.setItem(STORAGE_KEY,JSON.stringify({products,selectedId}));$('storageNotice').textContent='Данные сохранены на этом устройстве.';$('storageNotice').style.display='block'}
+ catch(e){$('storageNotice').textContent='Не удалось сохранить данные браузера.';$('storageNotice').style.display='block'}
 }
 function active(){return products.find(p=>p.id===selectedId)||products[0]}
-function productEuro(p){return p.perRow*p.rows}
-function maxStacks(p){return Math.floor(p.inner/p.perStack)}
-function currentInputsToProduct(){
- const p=active();if(!p)return;
- p.startRows=readInt('startRows');p.startPacks=readInt('startPacks');
-}
-function readInt(id){return Number($(id).value)}
-function setWarning(msg){$('warning').textContent=msg;$('warning').style.display=msg?'block':'none'}
+function euroStacks(p){return p.perRow*p.rows}
+function maxGoodStacks(p){return Math.floor(p.inner/p.perStack)}
+function readInt(id){const raw=$(id).value.trim();return raw===''?NaN:Number(raw)}
+function escapeHtml(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function setWarning(msg){$('warning').textContent=msg||'';$('warning').style.display=msg?'block':'none'}
 function clearResult(){
- $('goodStacks').textContent='—';$('goodLabels').textContent='—';$('defect').textContent='—';
- $('defect').className='';$('endPosition').textContent='—';
+ ['goodStacks','goodLabels','defect','closedResult'].forEach(id=>$(id).textContent='—');
+ $('defect').className='';
 }
-function renderProductSelect(){
+function renderSelect(){
  $('productSelect').innerHTML=products.map(p=>`<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)}</option>`).join('');
  $('productSelect').value=selectedId;
 }
-function renderActiveProduct(){
- const p=active();if(!p)return;
- $('cfgInner').textContent=fmt(p.inner);
- $('cfgPerStack').textContent=fmt(p.perStack);
- $('cfgPerRow').textContent=fmt(p.perRow);
- $('cfgRows').textContent=fmt(p.rows);
- $('capacityInfo').textContent=`Одна европалета = ${fmt(productEuro(p))} стопок. Во внутренней палете помещается ${fmt(maxStacks(p))} полных стопок (${fmt(maxStacks(p)*p.perStack)} этикеток). Закрытие европалеты определяется автоматически по переходу через её вместимость.`;
+function renderActive(){
+ const p=active();
+ $('cfgInner').textContent=fmt(p.inner);$('cfgPerStack').textContent=fmt(p.perStack);
+ $('cfgPerRow').textContent=fmt(p.perRow);$('cfgRows').textContent=fmt(p.rows);
+ $('capacityInfo').textContent=`Вместимость европалеты: ${fmt(euroStacks(p))} стопок (${fmt(euroStacks(p)*p.perStack)} этикеток). В одной внутренней палете — максимум ${fmt(maxGoodStacks(p))} полных стопок.`;
  $('historyProductName').textContent=p.name;
- $('startRows').max=p.rows-1;$('startPacks').max=p.perRow-1;
- $('endRows').max=p.rows-1;$('endPacks').max=p.perRow-1;
+ if(p.photoUrl){$('activePhoto').src=p.photoUrl;$('activePhotoWrap').style.display='block'}else{$('activePhotoWrap').style.display='none'}
+ $('startRows').max=p.rows-1;$('endRows').max=p.rows-1;
+ $('startPacks').max=p.perRow-1;$('endPacks').max=p.perRow-1;
  $('startRows').value=p.startRows;$('startPacks').value=p.startPacks;
  $('endRows').value=0;$('endPacks').value=0;
- clearResult();$('formula').textContent='Введи конечное положение, чтобы увидеть расчёт.';
- setWarning('');
- renderHistory();renderProductSelect();renderProductList();
-}
-function escapeHtml(value){
- return String(value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+ clearResult();setWarning('');
+ $('formula').textContent='Заполни данные до и после сортировки и нажми кнопку расчёта.';
+ renderSelect();renderHistory();renderProductList();
 }
 function validate(){
- const p=active();
- const sr=readInt('startRows'),sp=readInt('startPacks'),er=readInt('endRows'),ep=readInt('endPacks');
- const vals=[sr,sp,er,ep];
- if(vals.some(v=>!Number.isInteger(v)||v<0))return {error:'Все значения должны быть целыми неотрицательными числами.'};
- if(sr>=p.rows||er>=p.rows||sp>=p.perRow||ep>=p.perRow)
-  return {error:`Для продукта «${p.name}»: максимум ${p.rows-1} рядов и ${p.perRow-1} дополнительных стопок в ряду.`};
- const start=sr*p.perRow+sp;
- const end=er*p.perRow+ep;
- const euro=productEuro(p);
- if(maxStacks(p)>euro)return {error:`Параметры продукта «${p.name}» дают более одной европалеты годной продукции на одну внутреннюю палету. Проверь параметры продукта.`};
+ const p=active(),sr=readInt('startRows'),sp=readInt('startPacks'),er=readInt('endRows'),ep=readInt('endPacks');
+ if([sr,sp,er,ep].some(v=>!Number.isInteger(v)||v<0))return {error:'В каждом поле укажи целое число от нуля.'};
+ if(sr>=p.rows||er>=p.rows||sp>=p.perRow||ep>=p.perRow)return {error:`Допустимо от 0 до ${p.rows-1} рядов и от 0 до ${p.perRow-1} дополнительных стопок.`};
+ const cap=euroStacks(p),max=maxGoodStacks(p),start=sr*p.perRow+sp,end=er*p.perRow+ep;
+ if(max>cap)return {error:'Для этих параметров внутренняя палета содержит больше стопок, чем вмещает одна европалета. Проверь профиль продукта.'};
+ // Одна внутренняя палета может закрыть максимум одну европалету.
+ // При переходе через границу заполненность на последней европалете станет меньше начальной.
  const closed=end<start?1:0;
- const stacks=closed*euro+end-start;
- if(stacks<0)return {error:'Конечное положение не может быть раньше начального. Проверь введённые ряды и стопки.'};
- if(stacks>maxStacks(p))return {error:`По введённым положениям получилось ${fmt(stacks)} стопок, а во внутренней палете продукта максимум ${fmt(maxStacks(p))}. Проверь конечное положение.`};
+ const stacks=closed*cap+end-start;
+ if(stacks<0)return {error:'Конечное положение меньше начального, но переход через полную европалету не определяется. Проверь данные.'};
+ if(stacks>max)return {error:`Получилось ${fmt(stacks)} стопок, но во внутренней палете максимум ${fmt(max)}. Проверь конечные ряды и стопки.`};
  const labels=stacks*p.perStack;
- if(labels>p.inner)return {error:'Количество годных этикеток превышает количество этикеток во внутренней палете.'};
- return {sr,sp,closed,er,ep,start,end,stacks,labels,defect:p.inner-labels,config:{inner:p.inner,perStack:p.perStack,perRow:p.perRow,rows:p.rows},productName:p.name};
+ if(labels>p.inner)return {error:'Годные этикетки превышают количество этикеток во внутренней палете.'};
+ return {sr,sp,er,ep,start,end,closed,stacks,labels,defect:p.inner-labels,config:{inner:p.inner,perStack:p.perStack,perRow:p.perRow,rows:p.rows},productName:p.name};
 }
 function preview(){
- const r=validate();
- if(r.error){setWarning(r.error);currentResult=null;return}
- setWarning('');currentResult=r;
- $('goodStacks').textContent=fmt(r.stacks);
- $('goodLabels').textContent=fmt(r.labels);
- $('defect').textContent=fmt(r.defect);
- $('defect').className=r.defect===0?'green':'red';
- $('endPosition').textContent=`${r.closed} закрыто; ${r.er} р. + ${r.ep} ст.`;
- const e=productEuro(active()),p=active();
- $('formula').innerHTML=`Начало: ${r.sr} × ${fmt(p.perRow)} + ${r.sp} = ${fmt(r.start)} стопок.<br>Конец: ${r.er} × ${fmt(p.perRow)} + ${r.ep} = ${fmt(r.end)} стопок.<br>Автоматически закрыто европалет: <b>${r.closed}</b>.<br>Отсортировано: (${r.closed} × ${fmt(e)}) + ${fmt(r.end)} − ${fmt(r.start)} = <b>${fmt(r.stacks)} стопок</b>.<br>${fmt(r.stacks)} × ${fmt(p.perStack)} = <b>${fmt(r.labels)} годных этикеток</b>.<br>${fmt(p.inner)} − ${fmt(r.labels)} = <b>${fmt(r.defect)} брака</b>.`;
+ const r=validate();if(r.error){setWarning(r.error);return}
+ setWarning('');
+ $('goodStacks').textContent=fmt(r.stacks);$('goodLabels').textContent=fmt(r.labels);
+ $('defect').textContent=fmt(r.defect);$('defect').className=r.defect===0?'green':'red';
+ $('closedResult').textContent=String(r.closed);
+ const p=active(),cap=euroStacks(p);
+ $('formula').innerHTML=`Начало: ${r.sr} × ${p.perRow} + ${r.sp} = ${fmt(r.start)} стопок.<br>Конец на последней европалете: ${r.er} × ${p.perRow} + ${r.ep} = ${fmt(r.end)} стопок.<br>Закрыто европалет автоматически: <b>${r.closed}</b>.<br>Годные стопки: (${r.closed} × ${fmt(cap)}) + ${fmt(r.end)} − ${fmt(r.start)} = <b>${fmt(r.stacks)}</b>.<br>Годные этикетки: ${fmt(r.stacks)} × ${p.perStack} = <b>${fmt(r.labels)}</b>.<br>Брак: ${fmt(p.inner)} − ${fmt(r.labels)} = <b>${fmt(r.defect)}</b>.`;
 }
 function renderHistory(){
  const p=active(),box=$('history');
  if(!p.history.length){box.className='history-empty';box.textContent='Записей пока нет.';return}
  box.className='';
- box.innerHTML=p.history.map((h,i)=>{
-  const c=h.config||p;
-  return `<div class="history-item">
-   <div class="history-head"><span>Внутренняя палета №${i+1}</span><span class="${h.defect===0?'green':'red'}">Брак ${fmt(h.defect)}</span></div>
-   <div class="history-detail">Начало: ${h.sr} рядов + ${h.sp} стопок.<br>Автоматически закрыто европалет: ${h.closed}. Конец: ${h.er} рядов + ${h.ep} стопок.<br>Отсортировано: ${fmt(h.stacks)} стопок = ${fmt(h.labels)} этикеток.<br>Параметры на момент расчёта: ${fmt(c.inner)} этикеток на палете; ${fmt(c.perStack)} в стопке; ${fmt(c.perRow)} стопок в ряду; ${fmt(c.rows)} рядов.</div>
-  </div>`;
- }).join('');
+ box.innerHTML=p.history.map((h,i)=>`<div class="history-item"><div class="history-head"><span>Внутренняя палета №${i+1}</span><span class="${h.defect===0?'green':'red'}">Брак ${fmt(h.defect)}</span></div><div class="history-detail">Начало: ${h.sr} рядов + ${h.sp} стопок.<br>Закрыто европалет: ${h.closed}. Конец: ${h.er} рядов + ${h.ep} стопок.<br>Отсортировано: ${fmt(h.stacks)} стопок = ${fmt(h.labels)} этикеток.</div></div>`).join('');
 }
 function renderProductList(){
  const box=$('productList');
- box.innerHTML=products.map(p=>`<div class="product-row">
-  <div><strong>${escapeHtml(p.name)} ${p.id===selectedId?'<span class="pill">Выбран</span>':''}</strong>
-  <small>${fmt(p.inner)} этикеток / палета · ${fmt(p.perStack)} в стопке · ${fmt(p.perRow)} стопок × ${fmt(p.rows)} рядов</small></div>
-  <div class="actions"><button class="secondary" type="button" data-edit="${escapeHtml(p.id)}">Изменить</button><button class="danger" type="button" data-delete="${escapeHtml(p.id)}">Удалить</button></div>
- </div>`).join('');
- box.querySelectorAll('[data-edit]').forEach(btn=>btn.addEventListener('click',()=>openProductForm(btn.dataset.edit)));
- box.querySelectorAll('[data-delete]').forEach(btn=>btn.addEventListener('click',()=>deleteProduct(btn.dataset.delete)));
+ box.innerHTML=products.map(p=>`<div class="product-row"><div class="product-main">${p.photoUrl?`<img class="product-thumb" data-view="${escapeHtml(p.photoUrl)}" src="${escapeHtml(p.photoUrl)}" alt="Этикетка ${escapeHtml(p.name)}">`:`<div class="product-thumb" style="display:grid;place-items:center;color:#8f84a8;font-size:10px">Нет фото</div>`}<div><strong>${escapeHtml(p.name)} ${p.id===selectedId?'<span class="pill">Выбран</span>':''}</strong><small>${fmt(p.inner)} этикеток / внутренняя палета · ${fmt(p.perStack)} в стопке · ${fmt(p.perRow)} стопок × ${fmt(p.rows)} рядов</small></div></div><div class="actions"><button class="secondary" type="button" data-edit="${escapeHtml(p.id)}">Изменить</button><button class="danger" type="button" data-delete="${escapeHtml(p.id)}">Удалить</button></div></div>`).join('');
+ box.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>showPhoto(b.dataset.view)));
+ box.querySelectorAll('[data-edit]').forEach(b=>b.addEventListener('click',()=>openForm(b.dataset.edit)));
+ box.querySelectorAll('[data-delete]').forEach(b=>b.addEventListener('click',()=>deleteProduct(b.dataset.delete)));
 }
-function openProductForm(id=null){
- editingId=id;
- const p=id?products.find(x=>x.id===id):active();
- $('formTitle').textContent=id?'Изменить параметры продукта':'Добавить новый продукт';
- $('pName').value=id?p.name:'';
- $('pInner').value=p.inner;$('pStack').value=p.perStack;
- $('pPerRow').value=p.perRow;$('pRows').value=p.rows;
- $('formWarning').style.display='none';
- $('productForm').hidden=false;
+function openForm(id=null){
+ editingId=id;const p=id?products.find(x=>x.id===id):null;
+ $('formTitle').textContent=id?'Изменить продукт':'Новый продукт';
+ $('pName').value=p?p.name:'';$('pInner').value=p?p.inner:93600;
+ $('pStack').value=p?p.perStack:260;$('pPerRow').value=p?p.perRow:56;$('pRows').value=p?p.rows:12;
+ pendingPhoto=null;photoRemoved=false;$('pPhoto').value='';$('photoPreviewWrap').hidden=!p?.photoUrl;if(p?.photoUrl){$('photoPreview').src=p.photoUrl}
+ $('formWarning').style.display='none';$('productForm').hidden=false;
  $('productForm').scrollIntoView({behavior:'smooth',block:'center'});
 }
-function closeProductForm(){editingId=null;$('productForm').hidden=true}
-function saveProductForm(){
- const name=$('pName').value.trim();
- const inner=Number($('pInner').value),perStack=Number($('pStack').value);
- const perRow=Number($('pPerRow').value),rows=Number($('pRows').value);
- const vals=[inner,perStack,perRow,rows];
- const warn=$('formWarning');
- if(!name){warn.textContent='Введи название продукта.';warn.style.display='block';return}
- if(vals.some(v=>!Number.isSafeInteger(v)||v<=0)){warn.textContent='Все четыре параметра должны быть целыми положительными числами.';warn.style.display='block';return}
- if(inner<perStack){warn.textContent='Количество этикеток во внутренней палете не может быть меньше количества этикеток в одной стопке.';warn.style.display='block';return}
- if(perRow*rows>1000000){warn.textContent='Слишком большая вместимость европалеты. Проверь стопки в ряду и количество рядов.';warn.style.display='block';return}
- if(products.some(p=>p.name.toLowerCase()===name.toLowerCase()&&p.id!==editingId)){warn.textContent='Продукт с таким названием уже существует. Выбери другое название.';warn.style.display='block';return}
+function closeForm(){editingId=null;$('productForm').hidden=true}
+function saveForm(){
+ const name=$('pName').value.trim(),inner=Number($('pInner').value),perStack=Number($('pStack').value),perRow=Number($('pPerRow').value),rows=Number($('pRows').value);
+ const w=$('formWarning');
+ if(!name||[inner,perStack,perRow,rows].some(v=>!Number.isSafeInteger(v)||v<=0)){w.textContent='Заполни название и все параметры положительными целыми числами.';w.style.display='block';return}
+ if(inner<perStack||Math.floor(inner/perStack)>perRow*rows){w.textContent='Проверь параметры: число полных стопок внутренней палеты не должно превышать вместимость европалеты.';w.style.display='block';return}
+ if(products.some(p=>p.name.toLowerCase()===name.toLowerCase()&&p.id!==editingId)){w.textContent='Продукт с таким названием уже существует.';w.style.display='block';return}
  if(editingId){
-  const p=products.find(x=>x.id===editingId);
-  const changed=p.inner!==inner||p.perStack!==perStack||p.perRow!==perRow||p.rows!==rows;
-  p.name=name;p.inner=inner;p.perStack=perStack;p.perRow=perRow;p.rows=rows;
-  if(changed){p.startRows=0;p.startPacks=0;}
+  const p=products.find(x=>x.id===editingId),changed=p.inner!==inner||p.perStack!==perStack||p.perRow!==perRow||p.rows!==rows;
+  p.name=name;p.inner=inner;p.perStack=perStack;p.perRow=perRow;p.rows=rows;if(photoRemoved)p.photoUrl=null;
+  if(changed){p.startRows=0;p.startPacks=0}
   selectedId=p.id;
-  saveData();closeProductForm();renderActiveProduct();
-  if(changed){$('formula').textContent='Параметры продукта изменены. История сохранена, начальное положение сброшено на пустую европалету.';}
  }else{
-  const p={id:makeId(),name,inner,perStack,perRow,rows,startRows:0,startPacks:0,history:[]};
-  products.push(p);selectedId=p.id;saveData();closeProductForm();renderActiveProduct();
+  const p={id:makeId(),name,inner,perStack,perRow,rows,startRows:0,startPacks:0,history:[],photoUrl:null,photoPath:null};
+  products.push(p);selectedId=p.id;
  }
+ saveData();const saved=products.find(x=>x.id===selectedId);closeForm();renderActive();syncProductToCloud(saved,pendingPhoto,photoRemoved);
 }
 function deleteProduct(id){
- if(products.length===1){alert('Нельзя удалить последний продукт. Добавь другой продукт, затем можно будет удалить этот.');return}
- const p=products.find(x=>x.id===id);if(!p)return;
- if(!confirm(`Удалить продукт «${p.name}» вместе с его историей сортировки?`))return;
- products=products.filter(x=>x.id!==id);
- if(selectedId===id)selectedId=products[0].id;
- saveData();closeProductForm();renderActiveProduct();
+ if(products.length===1){alert('Нельзя удалить последний продукт.');return}
+ const p=products.find(x=>x.id===id);
+ if(!confirm(`Удалить «${p.name}» вместе с историей?`))return;
+ products=products.filter(x=>x.id!==id);if(selectedId===id)selectedId=products[0].id;if(cloud)cloud.from('shared_products').delete().eq('id',id).then(()=>{});
+ saveData();renderActive();
 }
-$('productSelect').addEventListener('change',()=>{
- currentInputsToProduct();selectedId=$('productSelect').value;saveData();renderActiveProduct();
-});
-$('newProductTop').addEventListener('click',()=>openProductForm());
-$('newProductBottom').addEventListener('click',()=>openProductForm());
-$('saveProduct').addEventListener('click',saveProductForm);
-$('cancelProduct').addEventListener('click',closeProductForm);
+function persistStartFields(){
+ const p=active();p.startRows=readInt('startRows');p.startPacks=readInt('startPacks');
+}
+$('productSelect').addEventListener('change',()=>{persistStartFields();selectedId=$('productSelect').value;saveData();renderActive()});
+$('newProductTop').addEventListener('click',()=>openForm());
+$('newProductBottom').addEventListener('click',()=>openForm());
+$('saveProduct').addEventListener('click',saveForm);
+$('cancelProduct').addEventListener('click',closeForm);
 $('calculate').addEventListener('click',()=>{
  const r=validate();if(r.error){setWarning(r.error);return}
  const p=active();
- const item={...r,config:{...r.config},savedAt:new Date().toISOString()};
- p.history.push(item);
+ p.history.push({...r,savedAt:new Date().toISOString()});
  p.startRows=r.er;p.startPacks=r.ep;
  saveData();
  $('startRows').value=r.er;$('startPacks').value=r.ep;
  $('endRows').value=0;$('endPacks').value=0;
- renderHistory();clearResult();
- $('formula').textContent=`Внутренняя палета №${p.history.length} продукта «${p.name}» сохранена. Остаток с последней европалеты автоматически перенесён в начало следующей внутренней палеты: ${r.er} рядов и ${r.ep} стопок.`;
- currentResult=null;setWarning('');
+ renderHistory();clearResult();setWarning('');
+ $('formula').textContent=`Расчёт внутренней палеты №${p.history.length} сохранён. Начальное положение следующего цикла автоматически установлено: ${r.er} рядов и ${r.ep} стопок на последней европалете.`;
 });
 $('undo').addEventListener('click',()=>{
  const p=active();if(!p.history.length)return;
- if(!confirm('Отменить последнюю сохранённую внутреннюю палету?'))return;
- const removed=p.history.pop();
- const last=p.history[p.history.length-1];
+ if(!confirm('Отменить последнюю внутреннюю палету?'))return;
+ const removed=p.history.pop(),last=p.history[p.history.length-1];
  p.startRows=last?last.er:removed.sr;p.startPacks=last?last.ep:removed.sp;
- saveData();renderActiveProduct();
- $('formula').textContent='Последняя запись отменена. Начальное положение восстановлено по предыдущей записи.';
+ saveData();renderActive();
 });
 $('reset').addEventListener('click',()=>{
- const p=active();if(!p.history.length&&!p.startRows&&!p.startPacks)return;
- if(!confirm(`Сбросить историю и остаток продукта «${p.name}»? Это действие нельзя отменить.`))return;
- p.history=[];p.startRows=0;p.startPacks=0;
- saveData();renderActiveProduct();
- $('formula').textContent='История и остаток выбранного продукта сброшены.';
+ const p=active();if(!confirm(`Сбросить историю и остаток «${p.name}»?`))return;
+ p.history=[];p.startRows=0;p.startPacks=0;saveData();renderActive();
 });
-['startRows','startPacks','endRows','endPacks'].forEach(id=>{
- $(id).addEventListener('input',()=>{currentInputsToProduct();preview();saveData()});
+['startRows','startPacks','endRows','endPacks'].forEach(id=>$(id).addEventListener('input',()=>{
+ if(id==='startRows'||id==='startPacks'){const p=active();p.startRows=readInt('startRows');p.startPacks=readInt('startPacks');saveData()}
+ preview();
+}));
+
+function showPhoto(url){if(!url)return;$('viewerImage').src=url;$('photoViewer').classList.add('open')}
+function closePhoto(){$('photoViewer').classList.remove('open')}
+$('closePhotoViewer').addEventListener('click',closePhoto);
+$('photoViewer').addEventListener('click',e=>{if(e.target.id==='photoViewer')closePhoto()});
+$('activePhoto').addEventListener('click',()=>showPhoto($('activePhoto').src));
+$('photoPreview').addEventListener('click',()=>showPhoto($('photoPreview').src));
+$('pPhoto').addEventListener('change',()=>{
+ const f=$('pPhoto').files?.[0];if(!f)return;
+ if(!f.type.startsWith('image/')){alert('Выбери файл изображения.');return}
+ if(f.size>8*1024*1024){alert('Фото должно быть не больше 8 МБ.');$('pPhoto').value='';return}
+ pendingPhoto=f;photoRemoved=false;
+ const u=URL.createObjectURL(f);$('photoPreview').src=u;$('photoPreviewWrap').hidden=false;
 });
-loadData();
-renderActiveProduct();
+$('removePhoto').addEventListener('click',()=>{pendingPhoto=null;photoRemoved=true;$('pPhoto').value='';$('photoPreviewWrap').hidden=true});
+function cloudStatus(msg,isError=false){$('cloudStatus').textContent=msg;$('cloudStatus').style.color=isError?'var(--red)':'var(--muted)'}
+function cloudRecord(p){return {id:p.id,name:p.name,inner:p.inner,per_stack:p.perStack,per_row:p.perRow,rows:p.rows,photo_url:p.photoUrl||null,photo_path:p.photoPath||null,updated_at:new Date().toISOString()}}
+async function syncProductToCloud(p,file=null,removePhoto=false){
+ if(!cloud){cloudStatus('Общий каталог пока не подключён. Внесённые изменения сохранены только на этом устройстве.',true);return}
+ try{
+  cloudBusy=true;
+  if(file){
+   const ext=(file.name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'')||'jpg';
+   const path=`${p.id}/${Date.now()}.${ext}`;
+   const up=await cloud.storage.from(STORAGE_BUCKET).upload(path,file,{upsert:true,contentType:file.type});
+   if(up.error)throw up.error;
+   const pub=cloud.storage.from(STORAGE_BUCKET).getPublicUrl(path).data.publicUrl;
+   p.photoPath=path;p.photoUrl=pub;
+  } else if(removePhoto){p.photoUrl=null;p.photoPath=null}
+  const {error}=await cloud.from('shared_products').upsert(cloudRecord(p),{onConflict:'id'});
+  if(error)throw error;
+  saveData();renderActive();cloudStatus('Общий каталог синхронизирован. Продукт и параметры доступны всем сотрудникам.');
+ }catch(e){cloudStatus('Ошибка облачного сохранения: '+(e.message||'проверь настройки Supabase и подключение'),true)}
+ finally{cloudBusy=false}
+}
+function mergeCloudProducts(rows){
+ const localById=new Map(products.map(p=>[p.id,p]));
+ const remoteIds=new Set(rows.map(r=>String(r.id)));
+ const merged=rows.map(r=>{
+  const local=localById.get(String(r.id));
+  return normalizeProduct({...r,id:String(r.id),inner:r.inner,perStack:r.per_stack,perRow:r.per_row,rows:r.rows,photoUrl:r.photo_url,photoPath:r.photo_path,history:local?.history||[],startRows:local?.startRows??0,startPacks:local?.startPacks??0});
+ });
+ // Keep local-only items until their first successful cloud upload.
+ products.forEach(p=>{if(!remoteIds.has(p.id))merged.push(p)});
+ products=merged;
+ if(!products.some(p=>p.id===selectedId))selectedId=products[0]?.id||defaultProduct.id;
+ saveData();renderActive();
+ // Publish profiles already present on this device but not yet in the shared catalog.
+ rows.length>=0 && products.filter(p=>!remoteIds.has(p.id)).forEach(p=>syncProductToCloud(p));
+}
+async function refreshCloudCatalog(){
+ if(!cloud){cloudStatus('Для общего каталога нужно сначала подключить Supabase. Сейчас данные локальные.',true);return}
+ try{
+  const {data,error}=await cloud.from('shared_products').select('*').order('name');
+  if(error)throw error;
+  mergeCloudProducts(data||[]);
+  cloudStatus(`Общий каталог загружен: ${data?.length||0} продуктов. Изменения доступны всем сотрудникам.`);
+ }catch(e){cloudStatus('Не удалось загрузить общий каталог: '+(e.message||'ошибка подключения'),true)}
+}
+$('refreshCatalog').addEventListener('click',refreshCloudCatalog);
+async function initCloud(){
+ if(!cloud){cloudStatus('Общий каталог не подключён. Нужны URL и anon key проекта Supabase.',true);return}
+ await refreshCloudCatalog();
+ cloud.channel('shared-products-live').on('postgres_changes',{event:'*',schema:'public',table:'shared_products'},()=>refreshCloudCatalog()).subscribe();
+}
+
+loadData();renderActive();initCloud();
 </script>
 </body>
 </html>
