@@ -50,12 +50,9 @@ button{border:0;border-radius:12px;padding:13px 15px;font-size:14px;font-weight:
 .product-row .actions{margin:0;flex-shrink:0}
 .product-row .actions button{padding:9px 10px;font-size:12px}
 .manager{border-top:1px solid var(--line);margin-top:16px;padding-top:14px}
+.tabbar{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}.tab-btn{background:#211a31;color:var(--muted);border:1px solid var(--line)}.tab-btn.active{background:linear-gradient(135deg,var(--purple),var(--purple2));color:#fff}.tab-panel[hidden]{display:none}
 .form-area[hidden]{display:none}
 .form-area{margin-top:14px;padding:14px;border:1px solid var(--line);border-radius:13px;background:#151120}
-.app-tabs{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:16px 0 18px}
-.tab-button{background:#302744;color:var(--text);border:1px solid var(--line);min-height:46px}
-.tab-button.active{background:linear-gradient(135deg,var(--purple),var(--purple2));border-color:transparent}
-.tab-panel[hidden]{display:none!important}
 .product-thumb{width:62px;height:62px;object-fit:cover;border-radius:9px;border:1px solid var(--line);background:#100d19;cursor:zoom-in;flex-shrink:0}
 .product-main{display:flex;align-items:center;gap:10px;min-width:0}
 .product-row>div:first-child{min-width:0}
@@ -68,13 +65,9 @@ button{border:0;border-radius:12px;padding:13px 15px;font-size:14px;font-weight:
 </head>
 <body>
 <main>
-<nav class="app-tabs" aria-label="Разделы калькулятора">
-<button class="tab-button active" type="button" data-tab="mainPanel">Основной калькулятор</button>
-<button class="tab-button" type="button" data-tab="testPalletPanel">Брак с тестовой палетой</button>
-</nav>
-<div class="tab-panel" id="mainPanel">
 <div class="eyebrow">Производственный калькулятор</div>
 <h1>Брак внутренних палет</h1>
+<div class="tabbar"><button class="tab-btn active" id="tabMain" type="button">Основной калькулятор</button><button class="tab-btn" id="tabTest" type="button">Тестовая палета</button></div>
 <div class="lead">Выбери продукт. Перед сортировкой укажи заполненность текущей европалеты. После сортировки одной внутренней палеты укажи остаток на последней европалете. Закрытие полной европалеты приложение определит автоматически.</div>
 <section class="card">
 <h2>Сначала выбери продукт</h2>
@@ -132,33 +125,44 @@ button{border:0;border-radius:12px;padding:13px 15px;font-size:14px;font-weight:
 <button class="secondary" id="newProductBottom" type="button" style="width:100%;margin-top:12px">＋ Добавить продукт</button></div>
 <div id="storageNotice" class="success"></div><div class="info">Общие продукты и фотографии хранятся в облаке. История расчётов и остатки остаются только на этом устройстве.</div>
 </section>
-</div>
-<section class="tab-panel" id="testPalletPanel" hidden>
-<div class="card">
-<h2>Брак с тестовой палетой</h2>
-<p class="section-note">Укажи количество этикеток во внутренней палете, итоговое число полных рядов и дополнительных стопок на тестовой палете. Начальный остаток отдельно не прибавляется.</p>
-<div class="field"><label for="testInner">Этикеток во внутренней палете</label><input id="testInner" type="number" min="1" step="1" value="93600" inputmode="numeric"></div>
-<div class="grid">
-<div class="field"><label for="testRows">Итоговых полных рядов</label><input id="testRows" type="number" min="0" step="1" value="6" inputmode="numeric"></div>
-<div class="field"><label for="testStacks">Дополнительных стопок</label><input id="testStacks" type="number" min="0" step="1" value="7" inputmode="numeric"></div>
-</div>
-<div class="grid">
-<div class="field"><label for="testPerRow">Стопок в одном ряду</label><input id="testPerRow" type="number" min="1" step="1" value="56" inputmode="numeric"></div>
-<div class="field"><label for="testPerStack">Этикеток в одной стопке</label><input id="testPerStack" type="number" min="1" step="1" value="260" inputmode="numeric"></div>
-</div>
-<button class="primary" id="calculateTestPallet" type="button">Рассчитать брак</button>
-<div id="testWarning" class="notice"></div>
-<div class="resultgrid" style="margin-top:14px">
-<div class="stat"><small>Всего стопок</small><strong id="testTotalStacks">—</strong></div>
-<div class="stat"><small>Годные этикетки</small><strong id="testGoodLabels">—</strong></div>
-<div class="stat"><small>Брак, этикеток</small><strong id="testDefect">—</strong></div>
-</div>
-<div class="formula" id="testFormula">Заполни поля и нажми «Рассчитать брак».</div>
-</div>
+<section class="card tab-panel" id="testPanel" hidden>
+<h2>Расчёт брака по тестовой европалете</h2>
+<div class="section-note">Укажи заполненность европалеты до сортировки, затем положение после сортировки внутренней палеты и отдельно — сколько стопок дополнительно положил на тестовую палету. Добавленное количество прибавляется к полученному после сортировки.</div>
+<h3>1. Было на европалете до сортировки</h3>
+<div class="grid"><div class="field"><label for="testBeforeRows">Полных рядов</label><input id="testBeforeRows" type="number" min="0" step="1" value="0"></div><div class="field"><label for="testBeforeStacks">Стопок в следующем ряду</label><input id="testBeforeStacks" type="number" min="0" step="1" value="0"></div></div>
+<h3>2. Получилось после сортировки внутренней палеты</h3>
+<div class="grid"><div class="field"><label for="testAfterRows">Полных рядов</label><input id="testAfterRows" type="number" min="0" step="1" value="0"></div><div class="field"><label for="testAfterStacks">Стопок в следующем ряду</label><input id="testAfterStacks" type="number" min="0" step="1" value="0"></div></div>
+<h3>3. Добавил на тестовую европалету</h3>
+<div class="grid"><div class="field"><label for="testAddedRows">Добавлено полных рядов</label><input id="testAddedRows" type="number" min="0" step="1" value="0"></div><div class="field"><label for="testAddedStacks">Добавлено стопок</label><input id="testAddedStacks" type="number" min="0" step="1" value="0"></div></div>
+<div id="testWarning" class="notice"></div><button class="primary" id="testCalculate" type="button">Рассчитать брак</button>
+<h3>Результат</h3>
+<div class="resultgrid"><div class="stat"><small>Получено при сортировке</small><strong id="testSortedLabels">—</strong></div><div class="stat"><small>Добавлено на тестовую</small><strong id="testAddedLabels">—</strong></div><div class="stat"><small>Всего годных этикеток</small><strong id="testGoodLabels">—</strong></div><div class="stat"><small>Брак внутренней палеты</small><strong id="testDefect">—</strong></div></div>
+<div class="formula" id="testFormula">Заполни данные и нажми «Рассчитать брак».</div>
 </section>
 </main>
 <div id="photoViewer" aria-modal="true" role="dialog"><button type="button" id="closePhotoViewer">Закрыть ✕</button><img id="viewerImage" alt="Увеличенная фотография этикетки"></div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2">
+// Переключение между основным расчётом и отдельным расчётом тестовой палеты.
+const mainCards=[...document.querySelectorAll('main > section.card:not(#testPanel)')];
+function showTab(which){const test=which==='test';mainCards.forEach(el=>el.hidden=test);$('testPanel').hidden=!test;$('tabMain').classList.toggle('active',!test);$('tabTest').classList.toggle('active',test);}
+$('tabMain').addEventListener('click',()=>showTab('main'));$('tabTest').addEventListener('click',()=>showTab('test'));
+function testInt(id){const v=$(id).value.trim();return v===''?NaN:Number(v)}
+$('testCalculate').addEventListener('click',()=>{
+ const p=active(),ids=['testBeforeRows','testBeforeStacks','testAfterRows','testAfterStacks','testAddedRows','testAddedStacks'],v=ids.map(testInt),w=$('testWarning');
+ const [br,bs,ar,as,dr,ds]=v;
+ if(v.some(x=>!Number.isSafeInteger(x)||x<0)){w.textContent='Во всех полях укажи целые неотрицательные числа.';w.style.display='block';return}
+ if([br,ar].some(x=>x>p.rows)||[bs,as,ds].some(x=>x>=p.perRow)||dr>p.rows){w.textContent=`Проверь количество: в ряду максимум ${p.perRow} стопок, на европалете ${p.rows} рядов.`;w.style.display='block';return}
+ const before=br*p.perRow+bs,after=ar*p.perRow+as,added=dr*p.perRow+ds,capacity=p.rows*p.perRow;
+ if(before>capacity||after>capacity||added>capacity){w.textContent='Количество рядов и стопок превышает вместимость европалеты.';w.style.display='block';return}
+ const sorted=after-before;
+ if(sorted<0){w.textContent='После сортировки на европалете стало меньше, чем было до неё. Проверь исходные данные.';w.style.display='block';return}
+ const goodStacks=sorted+added,goodLabels=goodStacks*p.perStack,defect=p.inner-goodLabels;
+ if(goodLabels>p.inner){w.textContent=`Получилось ${goodLabels.toLocaleString('ru-RU')} годных этикеток — это больше, чем во внутренней палете (${p.inner.toLocaleString('ru-RU')}). Проверь данные.`;w.style.display='block';return}
+ w.style.display='none';$('testSortedLabels').textContent=fmt(sorted*p.perStack);$('testAddedLabels').textContent=fmt(added*p.perStack);$('testGoodLabels').textContent=fmt(goodLabels);$('testDefect').textContent=fmt(defect);$('testDefect').className=defect===0?'green':'red';
+ $('testFormula').innerHTML=`Было до сортировки: ${br} × ${p.perRow} + ${bs} = <b>${fmt(before)} стопок</b>.<br>Стало после сортировки: ${ar} × ${p.perRow} + ${as} = <b>${fmt(after)} стопок</b>.<br>Получено при сортировке: ${fmt(after)} − ${fmt(before)} = <b>${fmt(sorted)} стопок</b> (${fmt(sorted*p.perStack)} этикеток).<br>Добавлено на тестовую: ${dr} × ${p.perRow} + ${ds} = <b>${fmt(added)} стопок</b> (${fmt(added*p.perStack)} этикеток).<br>Всего годных: (${fmt(sorted)} + ${fmt(added)}) × ${p.perStack} = <b>${fmt(goodLabels)}</b>.<br>Брак: ${fmt(p.inner)} − ${fmt(goodLabels)} = <b>${fmt(defect)}</b>.`;
+});
+
+</script>
 <script>
 // Публичные клиентские данные Supabase. service_role key сюда вставлять НЕЛЬЗЯ.
 const SUPABASE_URL = "https://dvqflsszsvltaktidgkk.supabase.co";
@@ -272,22 +276,28 @@ function mergeCloudProducts(rows){
 async function refreshCloudCatalog(){if(!cloud){cloudStatus('Для общего каталога нужно сначала подключить Supabase. Сейчас данные локальные.',true);return}try{const {data,error}=await cloud.from('shared_products').select('*').order('name');if(error)throw error;mergeCloudProducts(data||[]);cloudStatus(`Общий каталог загружен: ${data?.length||0} продуктов. Изменения доступны всем сотрудникам.`)}catch(e){cloudStatus('Не удалось загрузить общий каталог: '+(e.message||'ошибка подключения'),true)}}
 $('refreshCatalog').addEventListener('click',refreshCloudCatalog);
 async function initCloud(){if(!cloud){cloudStatus('Общий каталог не подключён. Нужны URL и anon key проекта Supabase.',true);return}await refreshCloudCatalog();cloud.channel('shared-products-live').on('postgres_changes',{event:'*',schema:'public',table:'shared_products'},()=>refreshCloudCatalog()).subscribe()}
-function switchCalculatorTab(id){
- document.querySelectorAll('.tab-panel').forEach(panel=>panel.hidden=panel.id!==id);
- document.querySelectorAll('.tab-button').forEach(button=>button.classList.toggle('active',button.dataset.tab===id));
-}
-document.querySelectorAll('.tab-button').forEach(button=>button.addEventListener('click',()=>switchCalculatorTab(button.dataset.tab)));
-function calculateTestPallet(){
- const inner=Number($('testInner').value),rows=Number($('testRows').value),extra=Number($('testStacks').value),perRow=Number($('testPerRow').value),perStack=Number($('testPerStack').value),warning=$('testWarning');
- const values=[inner,rows,extra,perRow,perStack];
- if(values.some(v=>!Number.isSafeInteger(v))||inner<=0||rows<0||extra<0||perRow<=0||perStack<=0){warning.textContent='Укажи целые числа: внутренняя палета, стопок в ряду и этикеток в стопке — больше нуля; ряды и дополнительные стопки — не меньше нуля.';warning.style.display='block';return}
- const totalStacks=rows*perRow+extra,good=totalStacks*perStack,defect=inner-good;
- if(defect<0){warning.textContent=`Получилось ${fmt(good)} годных этикеток — это больше размера внутренней палеты (${fmt(inner)}). Проверь ряды и стопки.`;warning.style.display='block';return}
- warning.style.display='none';$('testTotalStacks').textContent=fmt(totalStacks);$('testGoodLabels').textContent=fmt(good);$('testDefect').textContent=fmt(defect);$('testDefect').className=defect===0?'green':'red';
- $('testFormula').innerHTML=`${rows} × ${fmt(perRow)} = ${fmt(rows*perRow)} стопок.<br>${fmt(rows*perRow)} + ${fmt(extra)} = <b>${fmt(totalStacks)} стопок</b>.<br>${fmt(totalStacks)} × ${fmt(perStack)} = <b>${fmt(good)} годных этикеток</b>.<br>${fmt(inner)} − ${fmt(good)} = <b>${fmt(defect)} брака</b>.`;
-}
-$('calculateTestPallet').addEventListener('click',calculateTestPallet);
 loadData();renderActive();initCloud();
+
+// Переключение между основным расчётом и отдельным расчётом тестовой палеты.
+const mainCards=[...document.querySelectorAll('main > section.card:not(#testPanel)')];
+function showTab(which){const test=which==='test';mainCards.forEach(el=>el.hidden=test);$('testPanel').hidden=!test;$('tabMain').classList.toggle('active',!test);$('tabTest').classList.toggle('active',test);}
+$('tabMain').addEventListener('click',()=>showTab('main'));$('tabTest').addEventListener('click',()=>showTab('test'));
+function testInt(id){const v=$(id).value.trim();return v===''?NaN:Number(v)}
+$('testCalculate').addEventListener('click',()=>{
+ const p=active(),ids=['testBeforeRows','testBeforeStacks','testAfterRows','testAfterStacks','testAddedRows','testAddedStacks'],v=ids.map(testInt),w=$('testWarning');
+ const [br,bs,ar,as,dr,ds]=v;
+ if(v.some(x=>!Number.isSafeInteger(x)||x<0)){w.textContent='Во всех полях укажи целые неотрицательные числа.';w.style.display='block';return}
+ if([br,ar].some(x=>x>p.rows)||[bs,as,ds].some(x=>x>=p.perRow)||dr>p.rows){w.textContent=`Проверь количество: в ряду максимум ${p.perRow} стопок, на европалете ${p.rows} рядов.`;w.style.display='block';return}
+ const before=br*p.perRow+bs,after=ar*p.perRow+as,added=dr*p.perRow+ds,capacity=p.rows*p.perRow;
+ if(before>capacity||after>capacity||added>capacity){w.textContent='Количество рядов и стопок превышает вместимость европалеты.';w.style.display='block';return}
+ const sorted=after-before;
+ if(sorted<0){w.textContent='После сортировки на европалете стало меньше, чем было до неё. Проверь исходные данные.';w.style.display='block';return}
+ const goodStacks=sorted+added,goodLabels=goodStacks*p.perStack,defect=p.inner-goodLabels;
+ if(goodLabels>p.inner){w.textContent=`Получилось ${goodLabels.toLocaleString('ru-RU')} годных этикеток — это больше, чем во внутренней палете (${p.inner.toLocaleString('ru-RU')}). Проверь данные.`;w.style.display='block';return}
+ w.style.display='none';$('testSortedLabels').textContent=fmt(sorted*p.perStack);$('testAddedLabels').textContent=fmt(added*p.perStack);$('testGoodLabels').textContent=fmt(goodLabels);$('testDefect').textContent=fmt(defect);$('testDefect').className=defect===0?'green':'red';
+ $('testFormula').innerHTML=`Было до сортировки: ${br} × ${p.perRow} + ${bs} = <b>${fmt(before)} стопок</b>.<br>Стало после сортировки: ${ar} × ${p.perRow} + ${as} = <b>${fmt(after)} стопок</b>.<br>Получено при сортировке: ${fmt(after)} − ${fmt(before)} = <b>${fmt(sorted)} стопок</b> (${fmt(sorted*p.perStack)} этикеток).<br>Добавлено на тестовую: ${dr} × ${p.perRow} + ${ds} = <b>${fmt(added)} стопок</b> (${fmt(added*p.perStack)} этикеток).<br>Всего годных: (${fmt(sorted)} + ${fmt(added)}) × ${p.perStack} = <b>${fmt(goodLabels)}</b>.<br>Брак: ${fmt(p.inner)} − ${fmt(goodLabels)} = <b>${fmt(defect)}</b>.`;
+});
+
 </script>
 </body>
 </html>
