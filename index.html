@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="ru">
 <head>
@@ -66,7 +67,7 @@ button{border:0;border-radius:12px;padding:13px 15px;font-size:14px;font-weight:
 <main>
 <div class="eyebrow">Производственный калькулятор</div>
 <h1>Брак внутренних палет</h1>
-<div class="lead">Выбери продукт. Перед сортировкой укажи заполненность текущей европалеты. После сортировки одной внутренней палеты укажи остаток на последней европалете. Закрытие полной европалеты приложение определит автоматически.</div>
+
 <section class="card">
 <h2>Сначала выбери продукт</h2>
 <div class="product-top"><div class="field"><label for="productSelect">Продукт</label><select id="productSelect"></select></div><button class="secondary" id="newProductTop" type="button">＋ Новый</button></div>
@@ -83,13 +84,11 @@ button{border:0;border-radius:12px;padding:13px 15px;font-size:14px;font-weight:
 </section>
 <section class="card">
 <h2>1. До сортировки — начальное положение</h2>
-<p class="section-note">Посмотри на европалету, на которую сейчас складывается продукция. Введи количество уже готовых полных рядов и стопок в следующем неполном ряду. Если европалета новая и пустая, оставь оба поля равными нулю.</p>
 <div class="grid"><div class="field"><label for="startRows">Полных рядов уже было</label><input id="startRows" type="number" min="0" step="1" value="0"></div><div class="field"><label for="startPacks">Стопок сверх полных рядов уже было</label><input id="startPacks" type="number" min="0" step="1" value="0"></div></div>
 <div class="formula"><b>Пример:</b> на европалете до начала сортировки 6 полных рядов и ещё 12 стопок в следующем ряду. Введи 6 и 12. Если она пустая — 0 и 0.</div>
 </section>
 <section class="card">
 <h2>2. После сортировки одной внутренней палеты</h2>
-<p class="section-note">Когда отсортировал одну внутреннюю палету, посмотри на последнюю европалету, на которой осталась продукция. Укажи только её заполненность. Число полностью закрытых европалет вводить не нужно.</p>
 <div class="grid"><div class="field"><label for="endRows">Полных рядов на последней европалете</label><input id="endRows" type="number" min="0" step="1" value="0"></div><div class="field"><label for="endPacks">Стопок сверх полных рядов на ней</label><input id="endPacks" type="number" min="0" step="1" value="0"></div></div>
 <div class="formula"><b>Как считать:</b><br>• Если предыдущая европалета заполнилась и ты начал новую — укажи ряды и стопки на новой, последней европалете.<br>• Если после сортировки европалета заполнена ровно и следующая ещё пустая — укажи 0 и 0.<br>• Не прибавляй начальный остаток вручную: приложение само учитывает его и определяет закрытие одной европалеты.</div>
 <div id="warning" class="notice"></div><button class="primary" id="calculate" type="button">Рассчитать и сохранить внутреннюю палету</button>
