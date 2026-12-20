@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#130f20">
+<title>Калькулятор брака внутренних палет</title>
+<style>
+:root{color-scheme:dark;--bg:#100d19;--card:#1c1729;--line:#382e50;--text:#f4f0ff;--muted:#aaa0bd;--purple:#a58aff;--purple2:#7654d8;--green:#78d9a8;--red:#ff8585;--amber:#ffd18a}
+*{box-sizing:border-box}body{margin:0;padding:20px 13px 42px;background:linear-gradient(155deg,#1b1430,#0e0c16 65%);color:var(--text);font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{max-width:760px;margin:auto}.eyebrow{font-size:11px;letter-spacing:.15em;color:var(--purple);font-weight:800;text-transform:uppercase;margin:5px 0 8px}h1{font-size:27px;line-height:1.15;margin:0 0 8px}.lead{color:var(--muted);font-size:14px;line-height:1.5;margin-bottom:18px}
+.card{background:rgba(28,23,41,.97);border:1px solid var(--line);border-radius:18px;padding:17px;margin:13px 0;box-shadow:0 12px 30px #0002}h2{font-size:17px;margin:0 0 14px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:11px}.field label{display:block;color:var(--muted);font-size:12px;line-height:1.35;margin-bottom:7px}.field input{width:100%;background:#100d19;color:var(--text);border:1px solid var(--line);border-radius:11px;padding:13px 11px;font-size:18px;outline:none;min-width:0}.field input:focus{border-color:var(--purple)}
+button{border:0;border-radius:12px;padding:13px 15px;font-size:14px;font-weight:750;cursor:pointer}.primary{background:linear-gradient(135deg,var(--purple),var(--purple2));color:#fff;width:100%;margin-top:14px}.secondary{background:#302744;color:var(--text)}.danger{background:#3a202a;color:#ffb1b1}
+.info{font-size:13px;color:var(--muted);line-height:1.5;margin-top:12px}.notice{display:none;margin-top:12px;padding:12px;border-radius:11px;line-height:1.45;font-size:13px;background:#392a19;color:var(--amber);border:1px solid #6b512b}
+.resultgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.stat{background:#120f1d;border:1px solid var(--line);border-radius:13px;padding:12px;min-width:0}.stat small{display:block;color:var(--muted);font-size:11px;line-height:1.35;margin-bottom:7px}.stat strong{font-size:20px;overflow-wrap:anywhere}.green{color:var(--green)}.red{color:var(--red)}
+.formula{padding:12px;border-radius:12px;background:#130f1f;border:1px solid var(--line);font-size:13px;line-height:1.65;margin-top:12px;overflow-wrap:anywhere}.formula b{color:#d8caff}
+.history-item{padding:13px 0;border-bottom:1px solid var(--line)}.history-item:last-child{border-bottom:0}.history-head{display:flex;justify-content:space-between;gap:8px;align-items:center;font-weight:700;font-size:14px}.history-detail{font-size:12px;line-height:1.55;color:var(--muted);margin-top:6px}.history-empty{text-align:center;color:var(--muted);padding:15px 0;font-size:13px}.actions{display:flex;gap:9px;margin-top:13px}.actions button{flex:1}
+.pill{display:inline-block;background:#302744;color:#d9ceff;padding:4px 8px;border-radius:99px;font-size:11px;margin-left:5px}
+@media(max-width:420px){h1{font-size:24px}.card{padding:14px}.stat strong{font-size:18px}.field input{font-size:17px}}
+</style>
+</head>
+<body>
+<main>
+<div class="eyebrow">Производственный калькулятор</div>
+<h1>Брак внутренних палет</h1>
+<div class="lead">Восстанавливает объём текущей внутренней палеты по заполнению европалет до и после сортировки. Остаток незаконченного ряда переносится автоматически через расчёт.</div>
+
+<section class="card">
+<h2>1. Начало сортировки</h2>
+<div class="grid">
+ <div class="field"><label for="startRows">На текущей европалете уже было рядов</label><input id="startRows" type="number" min="0" max="12" step="1" value="6"></div>
+ <div class="field"><label for="startPacks">И стопок в незавершённом ряду</label><input id="startPacks" type="number" min="0" max="55" step="1" value="24"></div>
+</div>
+<div class="info">Это положение европалеты непосредственно перед началом сортировки этой внутренней палеты. После добавления записи конечное положение будет перенесено в начало следующей автоматически.</div>
+</section>
+
+<section class="card">
+<h2>2. Конец сортировки</h2>
+<div class="grid">
+ <div class="field"><label for="closed">Сколько европалет полностью закрылось за эту сортировку</label><input id="closed" type="number" min="0" max="20" step="1" value="1"></div>
+ <div class="field"><label for="endRows">На последней европалете стало полных рядов</label><input id="endRows" type="number" min="0" max="11" step="1" value="0"></div>
+ <div class="field"><label for="endPacks">И дополнительных стопок</label><input id="endPacks" type="number" min="0" max="55" step="1" value="10"></div>
+</div>
+<div class="info">Укажи конечное положение после сортировки. Например, если закрылась одна европалета и на следующей осталось 0 рядов и 10 стопок — введи 1, 0 и 10.</div>
+<div id="warning" class="notice"></div>
+<button class="primary" id="calculate">Рассчитать брак и сохранить палету</button>
+</section>
+
+<section class="card">
+<h2>Результат текущего расчёта</h2>
+<div class="resultgrid">
+ <div class="stat"><small>Отсортировано стопок</small><strong id="goodStacks">—</strong></div>
+ <div class="stat"><small>Годные этикетки</small><strong id="goodLabels">—</strong></div>
+ <div class="stat"><small>Брак</small><strong id="defect">—</strong></div>
+ <div class="stat"><small>Конечное положение</small><strong id="endPosition">—</strong></div>
+</div>
+<div class="formula" id="formula">Проверь пример: начало 6 рядов + 24 стопки; закрыта 1 европалета; конец 0 рядов + 10 стопок. Ожидаемый результат — 322 стопки, 83 720 годных этикеток и 9 880 брака.</div>
+</section>
+
+<section class="card">
+<h2>История сортировки</h2>
+<div id="history" class="history-empty">Записей пока нет.</div>
+<div class="actions">
+<button class="secondary" id="undo">Отменить последнюю</button>
+<button class="danger" id="reset">Сбросить историю</button>
+</div>
+</section>
+
+<section class="card">
+<h2>Постоянные параметры</h2>
+<div class="resultgrid">
+ <div class="stat"><small>Внутренняя палета</small><strong>93 600</strong></div>
+ <div class="stat"><small>Этикеток в стопке</small><strong>260</strong></div>
+ <div class="stat"><small>Стопок в ряду</small><strong>56</strong></div>
+ <div class="stat"><small>Рядов в европалете</small><strong>12</strong></div>
+</div>
+<div class="info">Одна внутренняя палета = 360 стопок. Одна европалета = 672 стопки.</div>
+</section>
+</main>
+<script>
+const C={inner:93600,perStack:260,perRow:56,rows:12};
+const euro=C.perRow*C.rows,innerStacks=C.inner/C.perStack;
+const $=id=>document.getElementById(id);
+let history=[];
+let currentResult=null;
+const fmt=n=>Math.round(n).toLocaleString('ru-RU');
+function readInt(id){return Number($(id).value)}
+function setWarning(msg){$('warning').textContent=msg;$('warning').style.display=msg?'block':'none'}
+function validate(){
+ const sr=readInt('startRows'),sp=readInt('startPacks'),closed=readInt('closed'),er=readInt('endRows'),ep=readInt('endPacks');
+ const vals=[sr,sp,closed,er,ep];
+ if(vals.some(v=>!Number.isInteger(v)||v<0))return {error:'Все значения должны быть целыми неотрицательными числами.'};
+ if(sr>C.rows||sp>=C.perRow||er>=C.rows||ep>=C.perRow)return {error:'Проверь ряды и стопки: в ряду максимум 55 дополнительных стопок, в европалете — 12 рядов.'};
+ if(sr===C.rows)return {error:'В начале укажи 0–11 полных рядов. Полностью заполненная европалета должна быть учтена как закрытая.'};
+ if(closed>20)return {error:'Проверь количество закрытых европалет.'};
+ const start=sr*C.perRow+sp;
+ const end=er*C.perRow+ep;
+ const stacks=closed*euro+end-start;
+ if(stacks<0)return {error:'Конечное положение не может быть раньше начального. Проверь число закрытых европалет.'};
+ if(stacks>innerStacks)return {error:`Ошибка: по введённым положениям получилось ${fmt(stacks)} стопок, а во внутренней палете максимум ${innerStacks}. Проверь конечное положение и число закрытых европалет.`};
+ return {sr,sp,closed,er,ep,start,end,stacks,labels:stacks*C.perStack,defect:C.inner-stacks*C.perStack};
+}
+function preview(){
+ const r=validate();
+ if(r.error){setWarning(r.error);currentResult=null;return}
+ setWarning('');
+ currentResult=r;
+ $('goodStacks').textContent=fmt(r.stacks);
+ $('goodLabels').textContent=fmt(r.labels);
+ $('defect').textContent=fmt(r.defect);
+ $('defect').className=r.defect===0?'green':'red';
+ $('endPosition').textContent=`${r.er} р. + ${r.ep} ст.`;
+ $('formula').innerHTML=`Расчёт объёма: (${r.closed} × 672) + (${r.er} × 56 + ${r.ep}) − (${r.sr} × 56 + ${r.sp}) = <b>${fmt(r.stacks)} стопок</b>.<br>${fmt(r.stacks)} × 260 = <b>${fmt(r.labels)} годных этикеток</b>.<br>93 600 − ${fmt(r.labels)} = <b>${fmt(r.defect)} брака</b>.`;
+}
+function renderHistory(){
+ const box=$('history');
+ if(!history.length){box.className='history-empty';box.textContent='Записей пока нет.';return}
+ box.className='';
+ box.innerHTML=history.map((h,i)=>`<div class="history-item">
+ <div class="history-head"><span>Внутренняя палета №${i+1}</span><span class="${h.defect===0?'green':'red'}">Брак ${fmt(h.defect)}</span></div>
+ <div class="history-detail">Начало: ${h.sr} рядов + ${h.sp} стопок.<br>Закрыто европалет: ${h.closed}. Конец: ${h.er} рядов + ${h.ep} стопок.<br>Отсортировано: ${fmt(h.stacks)} стопок = ${fmt(h.labels)} этикеток.</div>
+ </div>`).join('');
+}
+$('calculate').addEventListener('click',()=>{
+ const r=validate();
+ if(r.error){setWarning(r.error);return}
+ const item={...r};
+ history.push(item);
+ // Carry the ending position forward; it is now the next inner pallet's starting position.
+ $('startRows').value=r.er;
+ $('startPacks').value=r.ep;
+ $('closed').value=0;
+ $('endRows').value=r.er;
+ $('endPacks').value=r.ep;
+ renderHistory();
+ // Clear current result display until the next pallet's end position is entered.
+ $('goodStacks').textContent='—';$('goodLabels').textContent='—';$('defect').textContent='—';$('defect').className='';$('endPosition').textContent='—';
+ $('formula').textContent=`Внутренняя палета №${history.length} сохранена. Конечное положение перенесено в начало следующей палеты: ${r.er} рядов и ${r.ep} стопок.`;
+ currentResult=null;setWarning('');
+});
+$('undo').addEventListener('click',()=>{
+ if(!history.length)return;
+ history.pop();
+ if(history.length){
+  const last=history[history.length-1];
+  $('startRows').value=last.er;$('startPacks').value=last.ep;
+ }else{$('startRows').value=6;$('startPacks').value=24}
+ $('closed').value=1;$('endRows').value=0;$('endPacks').value=10;
+ renderHistory();preview();
+});
+$('reset').addEventListener('click',()=>{
+ if(!confirm('Удалить всю историю сортировки?'))return;
+ history=[];$('startRows').value=6;$('startPacks').value=24;$('closed').value=1;$('endRows').value=0;$('endPacks').value=10;
+ renderHistory();preview();
+});
+['startRows','startPacks','closed','endRows','endPacks'].forEach(id=>$(id).addEventListener('input',preview));
+preview();renderHistory();
+</script>
+</body>
+</html>
