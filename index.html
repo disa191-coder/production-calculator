@@ -103,4 +103,4 @@ $('removePhoto').addEventListener('click',()=>{pendingPhoto=null;photoRemoved=tr
 $('refreshCatalog').addEventListener('click',refreshCloudCatalog);
 async function initCloud(){if(!cloud){cloudStatus('Не удалось загрузить библиотеку Supabase.',true);return}await refreshCloudCatalog();cloud.channel('shared-products-live').on('postgres_changes',{event:'*',schema:'public',table:'shared_products'},()=>refreshCloudCatalog()).subscribe()}
 loadData();renderActive();initCloud();
-</script></body></html
+</script></body></html>
