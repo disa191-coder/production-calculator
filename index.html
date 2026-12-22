@@ -67,8 +67,6 @@ details.help[open] summary:before,.settings-details[open]>.settings-summary:befo
 .calculate-actions .primary{margin-top:0;flex:1.5}
 .calculate-actions .secondary{flex:1}
 .field input{min-height:47px}
-.shift-result{margin-top:12px;padding:13px;border:1px solid var(--line);border-radius:13px;background:#120f1d}
-.shift-result strong{font-size:23px;color:var(--green)}
 input[type=number]{font-variant-numeric:tabular-nums}
 @media(max-width:420px){
  h1{font-size:24px}.card{padding:14px}.stat strong{font-size:18px}
@@ -152,32 +150,6 @@ input[type=number]{font-variant-numeric:tabular-nums}
 </section>
 
 
-<section class="card" id="productionTransfer">
-<h2>Производственный калькулятор — итоги сортировки</h2>
-<p class="section-note">Данные автоматически поступают из сохранённых расчётов внутренних палет выбранного продукта.</p>
-<div class="resultgrid">
- <div class="stat"><small>Всего этикеток прошло сортировку</small><strong id="prodTotal">0</strong></div>
- <div class="stat"><small>Годные этикетки</small><strong id="prodGood">0</strong></div>
- <div class="stat"><small>Суммарный брак</small><strong id="prodDefect">0</strong></div>
- <div class="stat"><small>Отсортировано внутренних палет</small><strong id="prodPallets">0</strong></div>
-</div>
-<div class="info" id="prodTransferStatus">Итоги обновляются автоматически после сохранения каждого расчёта.</div>
-</section>
-
-<section class="card" id="shiftSummary">
-<h2>Итог выпуска за смену</h2>
-<p class="section-note">Заполняй вручную по фактическому выпуску. Параметры берутся из выбранного продукта. Этот расчёт отдельный и не складывается автоматически с историей брака.</p>
-<div class="grid">
- <div class="field"><label for="shiftFullPallets">Полных внутренних палет</label><input id="shiftFullPallets" type="number" min="0" step="1" inputmode="numeric" value="0"></div>
- <div class="field"><label for="shiftPartialRows">Неполные ряды (сумма, например 12 + 13 = 25)</label><input id="shiftPartialRows" type="number" min="0" step="1" inputmode="numeric" value="0"></div>
- <div class="field"><label for="shiftCarryRows">Переходящие ряды, оставленные предыдущей сменой</label><input id="shiftCarryRows" type="number" min="0" step="1" inputmode="numeric" value="0"></div>
- <div class="field"><label for="shiftEndRows">Дополнительные ряды в конце смены</label><input id="shiftEndRows" type="number" min="0" step="1" inputmode="numeric" value="0"></div>
-</div>
-<div class="formula" id="shiftFormula">Количество рядов и этикеток будет рассчитано по параметрам выбранного продукта.</div>
-<div class="shift-result"><div class="section-note">Всего этикеток за смену</div><strong id="shiftLabels">0</strong><div class="section-note" style="margin-top:7px">Всего учтено рядов: <b id="shiftRowsTotal">0</b> · Этикеток в одном ряду: <b id="shiftLabelsPerRow">0</b></div></div>
-<div class="actions"><button class="secondary" id="clearShift" type="button">Очистить итог смены</button></div>
-</section>
-
 <section class="card" id="productManager">
 <details class="settings-details">
 <summary class="settings-summary">Настройки продуктов</summary>
@@ -237,8 +209,7 @@ function normalizeProduct(p){
   innerRows,inner:perStack*innerPerRow*innerRows,
   startRows:Number.isInteger(p.startRows)?p.startRows:0,
   startPacks:Number.isInteger(p.startPacks)?p.startPacks:0,
-  history:Array.isArray(p.history)?p.history:[],
-  shiftSummary:{fullPallets:Number(p.shiftSummary?.fullPallets)||0,partialRows:Number(p.shiftSummary?.partialRows)||0,carryRows:Number(p.shiftSummary?.carryRows)||0,endRows:Number(p.shiftSummary?.endRows)||0}
+  history:Array.isArray(p.history)?p.history:[]
  };
 }
 function loadData(){
@@ -330,48 +301,6 @@ function renderProductSelect(){
  $('productSelect').value=selectedId;
 }
 
-function renderProductionSummary(){
- const p=active();
- const records=p.history||[];
- const total=records.reduce((sum,h)=>sum+Number(h.inner??h.config?.inner??0),0);
- const good=records.reduce((sum,h)=>sum+Number(h.labels||0),0);
- const defect=records.reduce((sum,h)=>sum+Number(h.defect||0),0);
- $('prodTotal').textContent=fmt(total);
- $('prodGood').textContent=fmt(good);
- $('prodDefect').textContent=fmt(defect);
- $('prodPallets').textContent=fmt(records.length);
- $('prodTransferStatus').textContent=records.length
-  ? `Передано автоматически: ${records.length} внутренних палет продукта «${p.name}». Всего = годные + брак.`
-  : `Для продукта «${p.name}» пока нет сохранённых сортировок.`;
-}
-
-function saveShiftInputs(){
- const p=active();if(!p)return;
- p.shiftSummary={
-  fullPallets:Number($('shiftFullPallets').value)||0,
-  partialRows:Number($('shiftPartialRows').value)||0,
-  carryRows:Number($('shiftCarryRows').value)||0,
-  endRows:Number($('shiftEndRows').value)||0
- };
- saveData();
- renderShiftSummary();
-}
-function renderShiftSummary(){
- const p=active();if(!p)return;
- const v=p.shiftSummary||{fullPallets:0,partialRows:0,carryRows:0,endRows:0};
- const fields=[['shiftFullPallets','fullPallets'],['shiftPartialRows','partialRows'],['shiftCarryRows','carryRows'],['shiftEndRows','endRows']];
- fields.forEach(([id,key])=>{if($(id))$(id).value=v[key]||0;});
- const rowsPerPallet=Number(p.innerRows)||0;
- const labelsPerRow=(Number(p.innerPerRow)||Number(p.perRow)||0)*Number(p.perStack||0);
- const fullRows=(Number(v.fullPallets)||0)*rowsPerPallet;
- const totalRows=fullRows+(Number(v.partialRows)||0)+(Number(v.carryRows)||0)+(Number(v.endRows)||0);
- const labels=totalRows*labelsPerRow;
- $('shiftRowsTotal').textContent=fmt(totalRows);
- $('shiftLabelsPerRow').textContent=fmt(labelsPerRow);
- $('shiftLabels').textContent=fmt(labels);
- $('shiftFormula').innerHTML=`Полные палеты: ${fmt(v.fullPallets||0)} × ${fmt(rowsPerPallet)} = ${fmt(fullRows)} рядов.<br>Неполные ряды: ${fmt(v.partialRows||0)}.<br>Переходящие ряды: ${fmt(v.carryRows||0)}.<br>Дополнительные ряды в конце: ${fmt(v.endRows||0)}.<br><b>Всего: ${fmt(totalRows)} рядов × ${fmt(labelsPerRow)} этикеток = ${fmt(labels)} этикеток.</b>`;
-}
-
 function renderActiveProduct(){
  const p=active();if(!p)return;
  $('cfgInner').textContent=fmt(p.inner);
@@ -390,7 +319,7 @@ function renderActiveProduct(){
  clearResult();$('formula').textContent='Введи конечное положение, чтобы увидеть расчёт.';
  setWarning('');
  renderHistory();
- renderProductionSummary();renderShiftSummary();renderProductSelect();renderProductList();
+ renderProductSelect();renderProductList();
 }
 function escapeHtml(value){
  return String(value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
@@ -576,7 +505,7 @@ $('calculate').addEventListener('click',()=>{
  $('capacityInfo').textContent=`Стандартные параметры продукта восстановлены: ${fmt(p.innerRows)} рядов × ${fmt(p.innerPerRow||p.perRow)} стопок × ${fmt(p.perStack)} этикеток = ${fmt(p.inner)} этикеток.`;
  $('startRows').value=r.er;$('startPacks').value=r.ep;
  $('endRows').value=0;$('endPacks').value=0;
- renderHistory();renderProductionSummary();clearResult();
+ renderHistory();clearResult();
  $('formula').textContent=`Внутренняя палета №${p.history.length} продукта «${p.name}» сохранена. Остаток с последней европалеты автоматически перенесён в начало следующей внутренней палеты: ${r.er} рядов и ${r.ep} стопок.`;
  currentResult=null;setWarning('');
 });
@@ -599,12 +528,7 @@ $('reset').addEventListener('click',()=>{
 ['startRows','startPacks','endRows','endPacks'].forEach(id=>{
  $(id).addEventListener('input',()=>{currentInputsToProduct();preview();saveData()});
 });
-['shiftFullPallets','shiftPartialRows','shiftCarryRows','shiftEndRows'].forEach(id=>$(id).addEventListener('input',saveShiftInputs));
-$('clearShift').addEventListener('click',()=>{
- const p=active();if(!p)return;
- p.shiftSummary={fullPallets:0,partialRows:0,carryRows:0,endRows:0};
- saveData();renderShiftSummary();
-});
+
 
 loadData();
 renderActiveProduct();
