@@ -13,7 +13,7 @@
 <body><main>
 <div class="eyebrow">Производственный учёт</div>
 <h1>Калькулятор выпуска за смену</h1>
-<p class="lead">Сложи начальный остаток, ряды в конце смены, полные палеты и два неполных остатка. Калькулятор переведёт итоговые ряды в этикетки.</p>
+<p class="lead">Сложи начальный остаток, полные палеты, любое количество неполных палет и ряды, проеханные в конце смены.</p>
 <section class="card">
 <h2>Параметры продукта</h2>
 <div class="grid">
@@ -30,8 +30,11 @@
 <div class="field"><label for="startRows">Начальный остаток, рядов</label><input id="startRows" type="number" min="0" step="1" value="7"></div>
 <div class="field"><label for="endRows">Проехал в конце смены, рядов</label><input id="endRows" type="number" min="0" step="1" value="11"></div>
 <div class="field"><label for="fullPallets">Полных палет</label><input id="fullPallets" type="number" min="0" step="1" value="5"></div>
-<div class="field"><label for="partial1">Первый неполный остаток, рядов</label><input id="partial1" type="number" min="0" step="1" value="12"></div>
-<div class="field"><label for="partial2">Второй неполный остаток, рядов</label><input id="partial2" type="number" min="0" step="1" value="13"></div>
+</div>
+<div class="field" style="margin-top:13px">
+<label>Неполные палеты — укажи количество рядов в каждой</label>
+<div id="partials" class="breakdown"></div>
+<div class="actions"><button type="button" class="secondary" id="addPartial">＋ Добавить неполную палету</button></div>
 </div>
 <div class="result" aria-live="polite">
 <small>Итого за смену</small><div class="big" id="totalLabels">542 400 этикеток</div>
@@ -39,30 +42,34 @@
 <div class="row"><span>Начальный остаток</span><strong id="vStart">7 рядов</strong></div>
 <div class="row"><span>Ряды в конце смены</span><strong id="vEnd">11 рядов</strong></div>
 <div class="row"><span>Полные палеты</span><strong id="vFull">5 × 14 = 70 рядов</strong></div>
-<div class="row"><span>Два неполных остатка</span><strong id="vPartial">12 + 13 = 25 рядов</strong></div>
+<div class="row"><span>Неполные палеты</span><strong id="vPartial">0 рядов</strong></div>
 <div class="row"><span>Всего рядов</span><strong id="totalRows">113</strong></div>
 <div class="row"><span>Этикеток в одном ряду</span><strong id="vPerRow">4 800</strong></div>
 </div></div>
 <div class="actions"><button id="reset" class="secondary">Очистить значения смены</button></div>
-<p class="hint">Формула: (начальный остаток + ряды в конце + полные палеты × рядов в палете + первый остаток + второй остаток) × этикеток в ряду.</p>
+<p class="hint">Формула: (начальный остаток + полные палеты × рядов в палете + сумма рядов всех неполных палет + ряды в конце смены) × этикеток в ряду.</p>
 </section>
 </main>
 <script>
 (()=>{
-const $=id=>document.getElementById(id), fields=['rowsPerPallet','labelsPerRow'];
-const KEY='shiftOutputProducts_v1';
+const $=id=>document.getElementById(id);
+const KEY='shiftOutputProducts_v2';
 let products={};
 try{products=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){products={}}
 if(!Object.keys(products).length) products={'Стандартный продукт':{rowsPerPallet:14,labelsPerRow:4800}};
-let active=Object.keys(products)[0];
+let active=Object.keys(products)[0], partialCount=3;
 const fmt=n=>Number(n||0).toLocaleString('ru-RU');
 function persist(){localStorage.setItem(KEY,JSON.stringify(products))}
 function renderProducts(){const s=$('product');s.innerHTML='';Object.keys(products).forEach(name=>{const o=document.createElement('option');o.value=name;o.textContent=name;s.appendChild(o)});s.value=active;loadProduct()}
 function loadProduct(){const p=products[active];$('rowsPerPallet').value=p.rowsPerPallet??0;$('labelsPerRow').value=p.labelsPerRow??0;calc()}
 function saveCurrent(){const r=Number($('rowsPerPallet').value),l=Number($('labelsPerRow').value);if(!Number.isInteger(r)||r<1||!Number.isInteger(l)||l<1){alert('Укажи целые положительные значения параметров.');return false}products[active]={rowsPerPallet:r,labelsPerRow:l};persist();calc();return true}
 function val(id){const n=Number($(id).value);return Number.isFinite(n)&&n>=0?n:0}
-function calc(){const start=val('startRows'),end=val('endRows'),full=val('fullPallets'),a=val('partial1'),b=val('partial2'),r=Number($('rowsPerPallet').value)||0,l=Number($('labelsPerRow').value)||0;const fullRows=full*r,total=start+end+fullRows+a+b;const labels=total*l;$('vStart').textContent=fmt(start)+' рядов';$('vEnd').textContent=fmt(end)+' рядов';$('vFull').textContent=fmt(full)+' × '+fmt(r)+' = '+fmt(fullRows)+' рядов';$('vPartial').textContent=fmt(a)+' + '+fmt(b)+' = '+fmt(a+b)+' рядов';$('totalRows').textContent=fmt(total);$('vPerRow').textContent=fmt(l);$('totalLabels').textContent=(r>0&&l>0?fmt(labels)+' этикеток':'Сначала настрой параметры продукта')}
-$('product').addEventListener('change',e=>{active=e.target.value;loadProduct()});$('saveProduct').addEventListener('click',()=>{if(saveCurrent())alert('Параметры продукта сохранены.')});$('addProduct').addEventListener('click',()=>{const name=prompt('Название нового продукта:');if(!name||!name.trim())return;const clean=name.trim();if(products[clean]){alert('Такой продукт уже есть.');active=clean;renderProducts();return}products[clean]={rowsPerPallet:0,labelsPerRow:0};active=clean;persist();renderProducts();alert('Продукт добавлен. Укажи его собственные параметры: рядов в полной палете и этикеток в одном ряду.')});['startRows','endRows','fullPallets','partial1','partial2'].forEach(id=>$(id).addEventListener('input',calc));fields.forEach(id=>$(id).addEventListener('input',()=>{products[active][id]=Number($(id).value)||0;persist();calc()}));$('reset').addEventListener('click',()=>{['startRows','endRows','fullPallets','partial1','partial2'].forEach(id=>$(id).value=0);calc()});renderProducts();calc();
+function addPartial(value=0){partialCount++;const wrap=document.createElement('div');wrap.className='row';wrap.style.alignItems='center';wrap.dataset.partial='1';const label=document.createElement('label');label.textContent='Неполная палета №'+partialCount;label.style.margin='0';label.style.flex='1';const input=document.createElement('input');input.type='number';input.min='0';input.step='1';input.value=value;input.style.maxWidth='125px';input.setAttribute('aria-label','Количество рядов в неполной палете №'+partialCount);input.addEventListener('input',calc);const del=document.createElement('button');del.type='button';del.className='secondary';del.textContent='Удалить';del.style.padding='9px 10px';del.addEventListener('click',()=>{wrap.remove();renumberPartials();calc()});wrap.append(label,input,del);$('partials').appendChild(wrap);calc()}
+function renumberPartials(){[...$('partials').children].forEach((el,i)=>{const n=i+1;el.querySelector('label').textContent='Неполная палета №'+n;el.querySelector('input').setAttribute('aria-label','Количество рядов в неполной палете №'+n)})}
+function calc(){const start=val('startRows'),end=val('endRows'),full=val('fullPallets'),r=Number($('rowsPerPallet').value)||0,l=Number($('labelsPerRow').value)||0;const partialValues=[...$('partials').querySelectorAll('input')].map(x=>{const n=Number(x.value);return Number.isFinite(n)&&n>=0?n:0});const partialTotal=partialValues.reduce((a,b)=>a+b,0),fullRows=full*r,total=start+end+fullRows+partialTotal,labels=total*l;$('vStart').textContent=fmt(start)+' рядов';$('vEnd').textContent=fmt(end)+' рядов';$('vFull').textContent=fmt(full)+' × '+fmt(r)+' = '+fmt(fullRows)+' рядов';$('vPartial').textContent=partialValues.map(fmt).join(' + ')+(partialValues.length?' = ':'')+fmt(partialTotal)+' рядов';$('totalRows').textContent=fmt(total);$('vPerRow').textContent=fmt(l);$('totalLabels').textContent=(r>0&&l>0?fmt(labels)+' этикеток':'Сначала настрой параметры продукта')}
+$('product').addEventListener('change',e=>{active=e.target.value;loadProduct()});$('saveProduct').addEventListener('click',()=>{if(saveCurrent())alert('Параметры продукта сохранены.')});$('addProduct').addEventListener('click',()=>{const name=prompt('Название нового продукта:');if(!name||!name.trim())return;const clean=name.trim();if(products[clean]){alert('Такой продукт уже есть.');active=clean;renderProducts();return}products[clean]={rowsPerPallet:0,labelsPerRow:0};active=clean;persist();renderProducts();alert('Продукт добавлен. Укажи его параметры: рядов в полной палете и этикеток в одном ряду.')});$('addPartial').addEventListener('click',()=>addPartial(0));['startRows','endRows','fullPallets'].forEach(id=>$(id).addEventListener('input',calc));['rowsPerPallet','labelsPerRow'].forEach(id=>$(id).addEventListener('input',()=>{products[active][id]=Number($(id).value)||0;persist();calc()}));$('reset').addEventListener('click',()=>{['startRows','endRows','fullPallets'].forEach(id=>$(id).value=0);[...$('partials').querySelectorAll('input')].forEach(x=>x.value=0);calc()});
+// Три стартовые строки; можно добавлять и удалять любое количество.
+addPartial(12);addPartial(13);addPartial(5);renderProducts();calc();
 })();
 </script>
 </body></html>
