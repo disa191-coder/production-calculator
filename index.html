@@ -83,7 +83,13 @@ button:disabled{opacity:.45;cursor:not-allowed}
   <div class="stat"><small>Рядов на европалете</small><strong id="cfgRows">—</strong></div>
   <div class="stat"><small>Рядов во внутренней палете</small><strong id="cfgInnerRows">—</strong></div>
 </div>
-<div class="info" id="capacityInfo"></div><div class="formula">Параметры сверху показывают, как устроена палета именно этого продукта. Если работаешь с другим продуктом, сначала выбери его в списке. Не используй параметры HEETS для другого продукта.</div>
+<div class="info" id="capacityInfo"></div>
+<div class="field" style="margin-top:12px">
+ <label for="orderInnerRows">Рядов во внутренней палете для текущего заказа</label>
+ <input id="orderInnerRows" type="number" min="1" step="1" inputmode="numeric">
+ <small class="section-note">Меняй здесь фактическое количество рядов перед расчётом текущей внутренней палеты. Общее количество этикеток обновится автоматически. Параметры европалеты не изменяются.</small>
+</div>
+<div class="formula">Параметры европалеты остаются постоянными. Количество этикеток внутренней палеты рассчитывается по её текущим параметрам.</div>
 </section>
 
 <section class="card">
@@ -244,6 +250,41 @@ function clearResult(){
  $('goodStacks').textContent='—';$('goodLabels').textContent='—';$('defect').textContent='—';
  $('defect').className='';$('endPosition').textContent='—';
 }
+function updateOrderInnerRows(){
+ const p=active();
+ if(!p)return;
+ const rows=Number($('orderInnerRows').value);
+ if(!Number.isSafeInteger(rows)||rows<1){
+  setWarning('Количество рядов внутренней палеты должно быть целым числом больше нуля.');
+  return;
+ }
+ const innerPerRow=Number(p.innerPerRow)||Number(p.perRow);
+ const total=rows*innerPerRow*Number(p.perStack);
+ if(!Number.isSafeInteger(total)||total<=0){
+  setWarning('Не удалось рассчитать общее количество этикеток. Проверь параметры внутренней палеты.');
+  return;
+ }
+ p.innerRows=rows;
+ p.inner=total;
+ if(!saveData()){
+  setWarning('Не удалось сохранить изменённые параметры внутренней палеты. Проверь настройки хранения браузера.');
+  return;
+ }
+ $('cfgInnerRows').textContent=fmt(p.innerRows);
+ $('cfgInner').textContent=fmt(p.inner);
+ $('capacityInfo').textContent=`Одна европалета = ${fmt(productEuro(p))} стопок. Во внутренней палете: ${fmt(p.innerRows)} рядов × ${fmt(innerPerRow)} стопок × ${fmt(p.perStack)} этикеток = ${fmt(p.inner)} этикеток. Параметры европалеты не изменены.`;
+ renderProductList();
+ // If an end position has already been entered, refresh the preview against the new inner-pallet total.
+ const endRows=$('endRows').value.trim(),endPacks=$('endPacks').value.trim();
+ if(endRows!==''&&endPacks!==''&&(Number(endRows)!==0||Number(endPacks)!==0)){
+  preview();
+ }else{
+  currentResult=null;
+  clearResult();
+  $('formula').textContent='Количество этикеток обновлено. Введи конечное положение и выполни расчёт.';
+  setWarning('');
+ }
+}
 function renderProductSelect(){
  $('productSelect').innerHTML=products.map(p=>`<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)}</option>`).join('');
  $('productSelect').value=selectedId;
@@ -252,9 +293,10 @@ function renderActiveProduct(){
  const p=active();if(!p)return;
  $('cfgInner').textContent=fmt(p.inner);
  $('cfgPerStack').textContent=fmt(p.perStack);
- $('cfgPerRow').textContent=fmt(p.perRow);
+ $('cfgPerRow').textContent=fmt(p.innerPerRow||p.perRow);
  $('cfgRows').textContent=fmt(p.rows);
  $('cfgInnerRows').textContent=fmt(p.innerRows);
+ $('orderInnerRows').value=p.innerRows;
  $('capacityInfo').textContent=`Одна европалета = ${fmt(productEuro(p))} стопок. Во внутренней палете: ${fmt(p.innerRows)} рядов × ${fmt(p.innerPerRow||p.perRow)} стопок × ${fmt(p.perStack)} этикеток = ${fmt(p.inner)} этикеток. Закрытие европалеты определяется автоматически по переходу через её вместимость.`;
  $('historyProductName').textContent=p.name;
  $('startRows').max=p.rows-1;$('startPacks').max=p.perRow-1;
@@ -425,6 +467,7 @@ $('productSelect').addEventListener('change',()=>{
 $('newProductTop').addEventListener('click',()=>openProductForm());
 $('newProductBottom').addEventListener('click',()=>openProductForm());
 ['pStack','pInnerPerRow','pInnerRows'].forEach(id=>$(id).addEventListener('input',updateInnerCapacityField));
+$('orderInnerRows').addEventListener('change',updateOrderInnerRows);
 $('saveProduct').addEventListener('click',saveProductForm);
 $('cancelProduct').addEventListener('click',closeProductForm);
 $('calculate').addEventListener('click',()=>{
