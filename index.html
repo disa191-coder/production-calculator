@@ -94,11 +94,6 @@ input[type=number]{font-variant-numeric:tabular-nums}
   <div class="stat"><small>Рядов во внутренней палете</small><strong id="cfgInnerRows">—</strong></div>
 </div>
 <div class="info" id="capacityInfo"></div>
-<div class="field" style="margin-top:12px">
- <label for="orderInnerRows">Рядов во внутренней палете для текущего заказа</label>
- <input id="orderInnerRows" type="number" min="1" max="14" step="1" inputmode="numeric">
- <small class="section-note">Меняй здесь фактическое количество рядов перед расчётом текущей внутренней палеты. Общее количество этикеток обновится автоматически. Параметры европалеты не изменяются.</small>
-</div>
 <details class="help"><summary>Как работает расчёт</summary><div class="info">Количество этикеток внутренней палеты рассчитывается по её рядам, стопкам в ряду и этикеткам в стопке. Временное изменение рядов действует только для текущего расчёта и не меняет сохранённый профиль продукта.</div></details>
 </section>
 
@@ -115,6 +110,11 @@ input[type=number]{font-variant-numeric:tabular-nums}
 <section class="card">
 <h2>2. После сортировки — конечное положение</h2>
 <p class="section-note">Укажи остаток на последней, ещё не полной европалете ПОСЛЕ сортировки.</p>
+<div class="field" style="margin-top:12px">
+ <label for="orderInnerRows">Рядов во внутренней палете для текущего заказа</label>
+ <input id="orderInnerRows" type="number" min="1" max="14" step="1" inputmode="numeric">
+ <small class="section-note">Меняй здесь фактическое количество рядов перед расчётом текущей внутренней палеты. Общее количество этикеток обновится автоматически. Параметры европалеты не изменяются.</small>
+</div>
 <div class="grid">
  <div class="field"><label for="endRows">Полных рядов осталось</label><input id="endRows" type="number" min="0" step="1" inputmode="numeric" value="0"></div>
  <div class="field"><label for="endPacks">Стопок в следующем ряду</label><input id="endPacks" type="number" min="0" step="1" inputmode="numeric" value="0"></div>
