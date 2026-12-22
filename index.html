@@ -184,6 +184,8 @@ let products=[];
 let selectedId=defaultProduct.id;
 let editingId=null;
 let currentResult=null;
+let orderInnerRows=null;
+let orderInnerTotal=null;
 
 function normalizeProduct(p){
  const perStack=Number(p.perStack)||260;
@@ -264,27 +266,22 @@ function updateOrderInnerRows(){
   setWarning('Не удалось рассчитать общее количество этикеток. Проверь параметры внутренней палеты.');
   return;
  }
- p.innerRows=rows;
- p.inner=total;
- if(!saveData()){
-  setWarning('Не удалось сохранить изменённые параметры внутренней палеты. Проверь настройки хранения браузера.');
-  return;
- }
- $('cfgInnerRows').textContent=fmt(p.innerRows);
- $('cfgInner').textContent=fmt(p.inner);
- $('capacityInfo').textContent=`Одна европалета = ${fmt(productEuro(p))} стопок. Во внутренней палете: ${fmt(p.innerRows)} рядов × ${fmt(innerPerRow)} стопок × ${fmt(p.perStack)} этикеток = ${fmt(p.inner)} этикеток. Параметры европалеты не изменены.`;
- renderProductList();
- // If an end position has already been entered, refresh the preview against the new inner-pallet total.
- const endRows=$('endRows').value.trim(),endPacks=$('endPacks').value.trim();
- if(endRows!==''&&endPacks!==''&&(Number(endRows)!==0||Number(endPacks)!==0)){
+ orderInnerRows=rows;
+ orderInnerTotal=total;
+ $('cfgInnerRows').textContent=fmt(rows);
+ $('cfgInner').textContent=fmt(total);
+ $('capacityInfo').textContent=`Текущая внутренняя палета: ${fmt(rows)} рядов × ${fmt(innerPerRow)} стопок × ${fmt(p.perStack)} этикеток = ${fmt(total)} этикеток. Стандартные настройки продукта и параметры европалеты не изменены.`;
+ if($('endRows').value.trim()!==''&&$('endPacks').value.trim()!==''&&
+    (Number($('endRows').value)!==0||Number($('endPacks').value)!==0)){
   preview();
  }else{
   currentResult=null;
   clearResult();
-  $('formula').textContent='Количество этикеток обновлено. Введи конечное положение и выполни расчёт.';
+  $('formula').textContent='Количество этикеток для текущей внутренней палеты обновлено. Введи конечное положение и выполни расчёт.';
   setWarning('');
  }
 }
+
 function renderProductSelect(){
  $('productSelect').innerHTML=products.map(p=>`<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)}</option>`).join('');
  $('productSelect').value=selectedId;
@@ -296,6 +293,7 @@ function renderActiveProduct(){
  $('cfgPerRow').textContent=fmt(p.innerPerRow||p.perRow);
  $('cfgRows').textContent=fmt(p.rows);
  $('cfgInnerRows').textContent=fmt(p.innerRows);
+ orderInnerRows=null;orderInnerTotal=null;
  $('orderInnerRows').value=p.innerRows;
  $('capacityInfo').textContent=`Одна европалета = ${fmt(productEuro(p))} стопок. Во внутренней палете: ${fmt(p.innerRows)} рядов × ${fmt(p.innerPerRow||p.perRow)} стопок × ${fmt(p.perStack)} этикеток = ${fmt(p.inner)} этикеток. Закрытие европалеты определяется автоматически по переходу через её вместимость.`;
  $('historyProductName').textContent=p.name;
@@ -320,16 +318,18 @@ function validate(){
  const start=sr*p.perRow+sp;
  const end=er*p.perRow+ep;
  const euro=productEuro(p);
+ const effectiveInner=orderInnerTotal??p.inner;
+ const effectiveRows=orderInnerRows??p.innerRows;
  // One inner pallet must not contain enough good stacks to fill more than one euro pallet.
- if(maxStacks(p)>euro)return {error:`Параметры продукта «${p.name}» дают более одной европалеты годной продукции на одну внутреннюю палету. Проверь параметры продукта.`};
+ if(Math.floor(effectiveInner/p.perStack)>euro)return {error:`Параметры продукта «${p.name}» дают более одной европалеты годной продукции на одну внутреннюю палету. Проверь параметры продукта.`};
  // Since one inner pallet is smaller than one euro pallet, crossing the boundary means exactly one euro pallet was closed.
  const closed=end<start?1:0;
  const stacks=closed*euro+end-start;
  if(stacks<0)return {error:'Конечное положение не может быть раньше начального. Проверь введённые ряды и стопки.'};
- if(stacks>maxStacks(p))return {error:`По введённым положениям получилось ${fmt(stacks)} стопок, а во внутренней палете продукта максимум ${fmt(maxStacks(p))}. Проверь конечное положение.`};
+ if(stacks>Math.floor(effectiveInner/p.perStack))return {error:`По введённым положениям получилось ${fmt(stacks)} стопок, а в текущей внутренней палете максимум ${fmt(Math.floor(effectiveInner/p.perStack))}. Проверь конечное положение.`};
  const labels=stacks*p.perStack;
- if(labels>p.inner)return {error:'Количество годных этикеток превышает количество этикеток во внутренней палете.'};
- return {sr,sp,closed,er,ep,start,end,stacks,labels,defect:p.inner-labels,config:{inner:p.inner,perStack:p.perStack,perRow:p.perRow,rows:p.rows,innerRows:p.innerRows,innerPerRow:p.innerPerRow},productName:p.name};
+ if(labels>effectiveInner)return {error:'Количество годных этикеток превышает количество этикеток в текущей внутренней палете.'};
+ return {sr,sp,closed,er,ep,start,end,stacks,labels,defect:effectiveInner-labels,inner:effectiveInner,innerRows:effectiveRows,config:{inner:effectiveInner,perStack:p.perStack,perRow:p.perRow,rows:p.rows,innerRows:effectiveRows,innerPerRow:p.innerPerRow||p.perRow},productName:p.name};
 }
 function preview(){
  const r=validate();
@@ -341,7 +341,7 @@ function preview(){
  $('defect').className=r.defect===0?'green':'red';
  $('endPosition').textContent=`${r.closed} закрыто; ${r.er} р. + ${r.ep} ст.`;
  const e=productEuro(active()),p=active();
- $('formula').innerHTML=`Начало: ${r.sr} × ${fmt(p.perRow)} + ${r.sp} = ${fmt(r.start)} стопок.<br>Конец: ${r.er} × ${fmt(p.perRow)} + ${r.ep} = ${fmt(r.end)} стопок.<br>Автоматически закрыто европалет: <b>${r.closed}</b>.<br>Отсортировано: (${r.closed} × ${fmt(e)}) + ${fmt(r.end)} − ${fmt(r.start)} = <b>${fmt(r.stacks)} стопок</b>.<br>${fmt(r.stacks)} × ${fmt(p.perStack)} = <b>${fmt(r.labels)} годных этикеток</b>.<br>${fmt(p.inner)} − ${fmt(r.labels)} = <b>${fmt(r.defect)} брака</b>.`;
+ $('formula').innerHTML=`Начало: ${r.sr} × ${fmt(p.perRow)} + ${r.sp} = ${fmt(r.start)} стопок.<br>Конец: ${r.er} × ${fmt(p.perRow)} + ${r.ep} = ${fmt(r.end)} стопок.<br>Автоматически закрыто европалет: <b>${r.closed}</b>.<br>Отсортировано: (${r.closed} × ${fmt(e)}) + ${fmt(r.end)} − ${fmt(r.start)} = <b>${fmt(r.stacks)} стопок</b>.<br>${fmt(r.stacks)} × ${fmt(p.perStack)} = <b>${fmt(r.labels)} годных этикеток</b>.<br>${fmt(r.inner)} − ${fmt(r.labels)} = <b>${fmt(r.defect)} брака</b>.`;
 }
 function renderHistory(){
  const p=active(),box=$('history');
@@ -462,7 +462,7 @@ function deleteProduct(id){
  saveData();closeProductForm();renderActiveProduct();
 }
 $('productSelect').addEventListener('change',()=>{
- currentInputsToProduct();selectedId=$('productSelect').value;saveData();renderActiveProduct();
+ currentInputsToProduct();orderInnerRows=null;orderInnerTotal=null;selectedId=$('productSelect').value;saveData();renderActiveProduct();
 });
 $('newProductTop').addEventListener('click',()=>openProductForm());
 $('newProductBottom').addEventListener('click',()=>openProductForm());
@@ -476,7 +476,12 @@ $('calculate').addEventListener('click',()=>{
  const item={...r,config:{...r.config},savedAt:new Date().toISOString()};
  p.history.push(item);
  p.startRows=r.er;p.startPacks=r.ep;
+ orderInnerRows=null;orderInnerTotal=null;
  saveData();
+ $('cfgInnerRows').textContent=fmt(p.innerRows);
+ $('cfgInner').textContent=fmt(p.inner);
+ $('orderInnerRows').value=p.innerRows;
+ $('capacityInfo').textContent=`Стандартные параметры продукта восстановлены: ${fmt(p.innerRows)} рядов × ${fmt(p.innerPerRow||p.perRow)} стопок × ${fmt(p.perStack)} этикеток = ${fmt(p.inner)} этикеток.`;
  $('startRows').value=r.er;$('startPacks').value=r.ep;
  $('endRows').value=0;$('endPacks').value=0;
  renderHistory();clearResult();
