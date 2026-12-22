@@ -86,7 +86,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 <div class="info" id="capacityInfo"></div>
 <div class="field" style="margin-top:12px">
  <label for="orderInnerRows">Рядов во внутренней палете для текущего заказа</label>
- <input id="orderInnerRows" type="number" min="1" step="1" inputmode="numeric">
+ <input id="orderInnerRows" type="number" min="1" max="14" step="1" inputmode="numeric">
  <small class="section-note">Меняй здесь фактическое количество рядов перед расчётом текущей внутренней палеты. Общее количество этикеток обновится автоматически. Параметры европалеты не изменяются.</small>
 </div>
 <div class="formula">Параметры европалеты остаются постоянными. Количество этикеток внутренней палеты рассчитывается по её текущим параметрам.</div>
@@ -154,7 +154,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
       <div class="field"><label for="pInner">Всего этикеток во внутренней палете (рассчитывается)</label><input id="pInner" type="number" min="1" step="1" readonly></div>
       <div class="field"><label for="pStack">Этикеток в одной стопке внутренней палеты</label><input id="pStack" type="number" min="1" step="1"></div>
       <div class="field"><label for="pPerRow">Стопок в одном ряду внутренней палеты</label><input id="pInnerPerRow" type="number" min="1" step="1"></div>
-      <div class="field"><label for="pInnerRows">Рядов во внутренней палете</label><input id="pInnerRows" type="number" min="1" step="1"></div>
+      <div class="field"><label for="pInnerRows">Рядов во внутренней палете</label><input id="pInnerRows" type="number" min="1" max="14" step="1"></div>
       <div class="field"><label for="pRows">Рядов на европалете (не меняется)</label><input id="pRows" type="number" min="1" step="1" readonly></div>
     </div>
     <div class="notice" id="formWarning"></div>
@@ -176,8 +176,8 @@ const fmt=n=>Math.round(n).toLocaleString('ru-RU');
 const makeId=()=>`p_${Date.now().toString(36)}_${Math.random().toString(36).slice(2,8)}`;
 
 const defaultProduct={
- id:'default_93600',name:'HEETS',
- inner:101920,perStack:260,perRow:56,rows:12,innerPerRow:56,innerRows:7,
+ id:'default_67200',name:'HEETS',
+ inner:67200,perStack:200,perRow:49,rows:12,innerPerRow:24,innerRows:14,
  startRows:0,startPacks:0,history:[]
 };
 let products=[];
@@ -256,8 +256,8 @@ function updateOrderInnerRows(){
  const p=active();
  if(!p)return;
  const rows=Number($('orderInnerRows').value);
- if(!Number.isSafeInteger(rows)||rows<1){
-  setWarning('Количество рядов внутренней палеты должно быть целым числом больше нуля.');
+ if(!Number.isSafeInteger(rows)||rows<1||rows>14){
+  setWarning('Количество рядов внутренней палеты должно быть целым числом от 1 до 14.');
   return;
  }
  const innerPerRow=Number(p.innerPerRow)||Number(p.perRow);
@@ -320,9 +320,8 @@ function validate(){
  const euro=productEuro(p);
  const effectiveInner=orderInnerTotal??p.inner;
  const effectiveRows=orderInnerRows??p.innerRows;
- // One inner pallet must not contain enough good stacks to fill more than one euro pallet.
- if(Math.floor(effectiveInner/p.perStack)>euro)return {error:`Параметры продукта «${p.name}» дают более одной европалеты годной продукции на одну внутреннюю палету. Проверь параметры продукта.`};
- // Since one inner pallet is smaller than one euro pallet, crossing the boundary means exactly one euro pallet was closed.
+ // При текущих параметрах внутренней палеты её вместимость меньше вместимости европалеты,
+ // поэтому переход через границу может закрыть не более одной европалеты.
  const closed=end<start?1:0;
  const stacks=closed*euro+end-start;
  if(stacks<0)return {error:'Конечное положение не может быть раньше начального. Проверь введённые ряды и стопки.'};
@@ -397,8 +396,8 @@ function saveProductForm(){
  const vals=[inner,perStack,innerPerRow,rows,innerRows];
  const warn=$('formWarning');
  if(!name){warn.textContent='Введи название продукта.';warn.style.display='block';return}
- if(vals.some(v=>!Number.isSafeInteger(v)||v<=0)){
-  warn.textContent='Заполни все параметры внутренней палеты целыми положительными числами.';
+ if(vals.some(v=>!Number.isSafeInteger(v)||v<=0)||innerRows>14){
+  warn.textContent='Заполни параметры внутренней палеты целыми положительными числами. Максимум — 14 рядов.';
   warn.style.display='block';return;
  }
  if(inner<perStack){
