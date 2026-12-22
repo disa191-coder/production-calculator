@@ -145,11 +145,11 @@ button:disabled{opacity:.45;cursor:not-allowed}
     <h3 id="formTitle">Новый продукт</h3>
     <div class="grid">
       <div class="field" style="grid-column:1/-1"><label for="pName">Название продукта</label><input id="pName" type="text" maxlength="60" placeholder="Например, Продукт А"></div>
-      <div class="field"><label for="pInner">Этикеток во внутренней палете</label><input id="pInner" type="number" min="1" step="1"></div>
-      <div class="field"><label for="pStack">Этикеток в одной стопке</label><input id="pStack" type="number" min="1" step="1"></div>
-      <div class="field"><label for="pPerRow">Стопок в одном ряду</label><input id="pPerRow" type="number" min="1" step="1"></div>
-      <div class="field"><label for="pRows">Рядов на европалете</label><input id="pRows" type="number" min="1" step="1"></div>
+      <div class="field"><label for="pInner">Всего этикеток во внутренней палете (рассчитывается)</label><input id="pInner" type="number" min="1" step="1" readonly></div>
+      <div class="field"><label for="pStack">Этикеток в одной стопке внутренней палеты</label><input id="pStack" type="number" min="1" step="1"></div>
+      <div class="field"><label for="pPerRow">Стопок в одном ряду внутренней палеты</label><input id="pInnerPerRow" type="number" min="1" step="1"></div>
       <div class="field"><label for="pInnerRows">Рядов во внутренней палете</label><input id="pInnerRows" type="number" min="1" step="1"></div>
+      <div class="field"><label for="pRows">Рядов на европалете (не меняется)</label><input id="pRows" type="number" min="1" step="1" readonly></div>
     </div>
     <div class="notice" id="formWarning"></div>
     <div class="actions">
@@ -171,7 +171,7 @@ const makeId=()=>`p_${Date.now().toString(36)}_${Math.random().toString(36).slic
 
 const defaultProduct={
  id:'default_93600',name:'HEETS',
- inner:93600,perStack:260,perRow:56,rows:12,innerRows:7,
+ inner:101920,perStack:260,perRow:56,rows:12,innerPerRow:56,innerRows:7,
  startRows:0,startPacks:0,history:[]
 };
 let products=[];
@@ -180,11 +180,15 @@ let editingId=null;
 let currentResult=null;
 
 function normalizeProduct(p){
+ const perStack=Number(p.perStack)||260;
+ const euroPerRow=Number(p.perRow)||56;
+ const innerPerRow=Number(p.innerPerRow)||euroPerRow;
+ const innerRows=Number.isInteger(p.innerRows)&&p.innerRows>0?p.innerRows:
+   Math.max(1,Math.ceil((Number(p.inner)||93600)/(perStack*innerPerRow)));
  return {
   id:p.id||makeId(),name:String(p.name||'Без названия'),
-  inner:Number(p.inner)||93600,perStack:Number(p.perStack)||260,
-  perRow:Number(p.perRow)||56,rows:Number(p.rows)||12,
-  innerRows:Number.isInteger(p.innerRows)&&p.innerRows>0?p.innerRows:Math.max(1,Math.ceil((Number(p.inner)||93600)/((Number(p.perStack)||260)*(Number(p.perRow)||56)))),
+  perStack,perRow:euroPerRow,innerPerRow,rows:Number(p.rows)||12,
+  innerRows,inner:perStack*innerPerRow*innerRows,
   startRows:Number.isInteger(p.startRows)?p.startRows:0,
   startPacks:Number.isInteger(p.startPacks)?p.startPacks:0,
   history:Array.isArray(p.history)?p.history:[]
@@ -251,7 +255,7 @@ function renderActiveProduct(){
  $('cfgPerRow').textContent=fmt(p.perRow);
  $('cfgRows').textContent=fmt(p.rows);
  $('cfgInnerRows').textContent=fmt(p.innerRows);
- $('capacityInfo').textContent=`Одна европалета = ${fmt(productEuro(p))} стопок. Во внутренней палете помещается ${fmt(maxStacks(p))} полных стопок (${fmt(maxStacks(p)*p.perStack)} этикеток). Закрытие европалеты определяется автоматически по переходу через её вместимость.`;
+ $('capacityInfo').textContent=`Одна европалета = ${fmt(productEuro(p))} стопок. Во внутренней палете: ${fmt(p.innerRows)} рядов × ${fmt(p.perRow)} стопок × ${fmt(p.perStack)} этикеток = ${fmt(p.inner)} этикеток. Закрытие европалеты определяется автоматически по переходу через её вместимость.`;
  $('historyProductName').textContent=p.name;
  $('startRows').max=p.rows-1;$('startPacks').max=p.perRow-1;
  $('endRows').max=p.rows-1;$('endPacks').max=p.perRow-1;
@@ -283,7 +287,7 @@ function validate(){
  if(stacks>maxStacks(p))return {error:`По введённым положениям получилось ${fmt(stacks)} стопок, а во внутренней палете продукта максимум ${fmt(maxStacks(p))}. Проверь конечное положение.`};
  const labels=stacks*p.perStack;
  if(labels>p.inner)return {error:'Количество годных этикеток превышает количество этикеток во внутренней палете.'};
- return {sr,sp,closed,er,ep,start,end,stacks,labels,defect:p.inner-labels,config:{inner:p.inner,perStack:p.perStack,perRow:p.perRow,rows:p.rows,innerRows:p.innerRows},productName:p.name};
+ return {sr,sp,closed,er,ep,start,end,stacks,labels,defect:p.inner-labels,config:{inner:p.inner,perStack:p.perStack,perRow:p.perRow,rows:p.rows,innerRows:p.innerRows,innerPerRow:p.innerPerRow},productName:p.name};
 }
 function preview(){
  const r=validate();
@@ -313,7 +317,7 @@ function renderProductList(){
  const box=$('productList');
  box.innerHTML=products.map(p=>`<div class="product-row">
   <div><strong>${escapeHtml(p.name)} ${p.id===selectedId?'<span class="pill">Выбран</span>':''}</strong>
-  <small>${fmt(p.inner)} этикеток / палета · ${fmt(p.perStack)} в стопке · ${fmt(p.perRow)} стопок × ${fmt(p.rows)} рядов на евро · ${fmt(p.innerRows)} рядов во внутренней</small></div>
+  <small>${fmt(p.inner)} этикеток / палета · ${fmt(p.perStack)} в стопке · ${fmt(p.perRow)} стопок × ${fmt(p.rows)} рядов на евро · ${fmt(p.innerRows)} рядов × ${fmt(p.innerPerRow||p.perRow)} стопок во внутренней</small></div>
   <div class="actions"><button class="secondary" type="button" data-edit="${escapeHtml(p.id)}">Изменить</button><button class="danger" type="button" data-delete="${escapeHtml(p.id)}">Удалить</button></div>
  </div>`).join('');
  box.querySelectorAll('[data-edit]').forEach(btn=>btn.addEventListener('click',()=>openProductForm(btn.dataset.edit)));
@@ -324,22 +328,31 @@ function openProductForm(id=null){
  const p=id?products.find(x=>x.id===id):active();
  $('formTitle').textContent=id?'Изменить параметры продукта':'Добавить новый продукт';
  $('pName').value=id?p.name:'';
- $('pInner').value=p.inner;$('pStack').value=p.perStack;
- $('pPerRow').value=p.perRow;$('pRows').value=p.rows;$('pInnerRows').value=p.innerRows;
+ $('pStack').value=p.perStack;
+ $('pInnerPerRow').value=p.innerPerRow||p.perRow;$('pRows').value=p.rows;$('pInnerRows').value=p.innerRows;
+ updateInnerCapacityField();
  $('formWarning').style.display='none';
  $('productForm').hidden=false;
  $('productForm').scrollIntoView({behavior:'smooth',block:'center'});
 }
 function closeProductForm(){editingId=null;$('productForm').hidden=true}
+function updateInnerCapacityField(){
+ const stack=Number($('pStack').value);
+ const innerPerRow=Number($('pInnerPerRow').value);
+ const innerRows=Number($('pInnerRows').value);
+ const total=stack*innerPerRow*innerRows;
+ $('pInner').value=Number.isSafeInteger(total)&&total>0?total:'';
+}
 function saveProductForm(){
  const name=$('pName').value.trim();
- const inner=Number($('pInner').value),perStack=Number($('pStack').value);
- const perRow=Number($('pPerRow').value),rows=Number($('pRows').value);
- // Если поле рядов внутренней палеты оставили пустым, рассчитываем значение
- // по вместимости: этикетки / (этикетки в стопке × стопок в ряду).
- const innerRowsInput=$('pInnerRows').value.trim();
- const innerRows=innerRowsInput===''?Math.max(1,Math.ceil(inner/(perStack*perRow))):Number(innerRowsInput);
- const vals=[inner,perStack,perRow,rows,innerRows];
+ const perStack=Number($('pStack').value);
+ const innerPerRow=Number($('pInnerPerRow').value);
+ const innerRows=Number($('pInnerRows').value);
+ const current=editingId?products.find(x=>x.id===editingId):active();
+ const rows=current?current.rows:defaultProduct.rows; // европалету не меняем
+ const perRow=current?current.perRow:defaultProduct.perRow; // параметры евро остаются прежними
+ const inner=perStack*innerPerRow*innerRows;
+ const vals=[inner,perStack,innerPerRow,rows,innerRows];
  const warn=$('formWarning');
  if(!name){warn.textContent='Введи название продукта.';warn.style.display='block';return}
  if(vals.some(v=>!Number.isSafeInteger(v)||v<=0)){
@@ -350,7 +363,7 @@ function saveProductForm(){
   warn.textContent='Количество этикеток во внутренней палете не может быть меньше количества этикеток в одной стопке.';
   warn.style.display='block';return;
  }
- if(perRow*rows>1000000){
+ if(innerPerRow*innerRows>1000000){
   warn.textContent='Слишком большая вместимость европалеты. Проверь стопки в ряду и количество рядов.';
   warn.style.display='block';return;
  }
@@ -366,13 +379,13 @@ function saveProductForm(){
    warn.textContent='Не удалось найти продукт для изменения. Закрой форму и открой настройки продукта заново.';
    warn.style.display='block';return;
   }
-  const changed=p.inner!==inner||p.perStack!==perStack||p.perRow!==perRow||p.rows!==rows||p.innerRows!==innerRows;
-  const updated={...p,name,inner,perStack,perRow,rows,innerRows};
+  const changed=p.inner!==inner||p.perStack!==perStack||p.innerPerRow!==innerPerRow||p.innerRows!==innerRows;
+  const updated={...p,name,inner,perStack,innerPerRow,innerRows};
   if(changed){updated.startRows=0;updated.startPacks=0;}
   updatedProducts=products.map(x=>x.id===editingId?updated:x);
   newSelectedId=updated.id;
  }else{
-  const p={id:makeId(),name,inner,perStack,perRow,rows,innerRows,startRows:0,startPacks:0,history:[]};
+  const p={id:makeId(),name,inner,perStack,perRow:defaultProduct.perRow,rows:defaultProduct.rows,innerPerRow,innerRows,startRows:0,startPacks:0,history:[]};
   updatedProducts=[...products,p];
   newSelectedId=p.id;
  }
@@ -390,7 +403,7 @@ function saveProductForm(){
  const wasEdit=Boolean(editingId);
  const changedEdit=wasEdit&&(()=>{
   const old=previousProducts.find(x=>x.id===editingId);
-  return old&&(old.inner!==inner||old.perStack!==perStack||old.perRow!==perRow||old.rows!==rows||old.innerRows!==innerRows);
+  return old&&(old.inner!==inner||old.perStack!==perStack||old.innerPerRow!==innerPerRow||old.innerRows!==innerRows);
  })();
  closeProductForm();
  renderActiveProduct();
@@ -411,6 +424,7 @@ $('productSelect').addEventListener('change',()=>{
 });
 $('newProductTop').addEventListener('click',()=>openProductForm());
 $('newProductBottom').addEventListener('click',()=>openProductForm());
+['pStack','pInnerPerRow','pInnerRows'].forEach(id=>$(id).addEventListener('input',updateInnerCapacityField));
 $('saveProduct').addEventListener('click',saveProductForm);
 $('cancelProduct').addEventListener('click',closeProductForm);
 $('calculate').addEventListener('click',()=>{
