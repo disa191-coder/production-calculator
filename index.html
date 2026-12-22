@@ -180,39 +180,30 @@ input[type=number]{font-variant-numeric:tabular-nums}
 <h1>Калькулятор выпуска за смену</h1>
 <p class="lead">Сложи начальный остаток, полные палеты, любое количество неполных палет и ряды, проеханные в конце смены.</p>
 <section class="card">
-<h2>Параметры продукта</h2>
-<div class="grid">
-<div class="field full"><label for="shift-product">Продукт</label><select id="shift-product"></select></div>
-<div class="field"><label for="shift-rowsPerPallet">Рядов в полной палете</label><input id="shift-rowsPerPallet" type="number" min="1" step="1" value="14"></div>
-<div class="field"><label for="shift-labelsPerRow">Этикеток в одном ряду</label><input id="shift-labelsPerRow" type="number" min="1" step="1" value="4800"></div>
-</div>
-<div class="actions"><button class="secondary" id="shift-saveProduct">Сохранить параметры продукта</button><button class="secondary" id="shift-addProduct">＋ Новый продукт</button></div>
-<p class="hint">У каждого продукта свой профиль. Выбери продукт — его параметры загрузятся автоматически. Измени значения и они сохранятся только для выбранного продукта.</p>
+<h2>Данные продукта</h2>
+<div class="row"><span>Продукт из калькулятора брака</span><strong id="shift-linkedProduct">—</strong></div>
+<div class="row"><span>Этикеток в одном ряду</span><strong id="shift-labelsPerRow">—</strong></div>
+<p class="hint">Продукт и количество этикеток в ряду автоматически берутся из выбранного продукта на вкладке «Расчёт брака».</p>
 </section>
 <section class="card">
 <h2>Данные за смену</h2>
 <div class="grid">
-<div class="field"><label for="shift-startRows">Начальный остаток, рядов</label><input id="shift-startRows" type="number" min="0" step="1" value="7"></div>
-<div class="field"><label for="shift-endRows">Проехал в конце смены, рядов</label><input id="shift-endRows" type="number" min="0" step="1" value="11"></div>
-<div class="field"><label for="shift-fullPallets">Полных палет</label><input id="shift-fullPallets" type="number" min="0" step="1" value="5"></div>
+<div class="field"><label for="shift-startRows">Начальный остаток, рядов</label><input id="shift-startRows" type="number" min="0" step="0.01" value="0"></div>
+<div class="field"><label for="shift-endRows">Проехал в конце смены, рядов</label><input id="shift-endRows" type="number" min="0" step="0.01" value="0"></div>
 </div>
-<div class="field" style="margin-top:13px">
-<label>Неполные палеты — укажи количество рядов в каждой</label>
-<div id="shift-partials" class="breakdown"></div>
-<div class="actions"><button type="button" class="secondary" id="shift-addPartial">＋ Добавить неполную палету</button></div>
-</div>
+<div class="row"><span>Проехано по расчётам брака</span><strong id="shift-autoRows">0 рядов</strong></div>
+<div class="row"><span>Количество расчётов брака</span><strong id="shift-recordCount">0</strong></div>
 <div class="result" aria-live="polite">
 <small>Итого за смену</small><div class="big" id="shift-totalLabels">542 400 этикеток</div>
 <div class="breakdown">
 <div class="row"><span>Начальный остаток</span><strong id="shift-vStart">7 рядов</strong></div>
 <div class="row"><span>Ряды в конце смены</span><strong id="shift-vEnd">11 рядов</strong></div>
-<div class="row"><span>Полные палеты</span><strong id="shift-vFull">5 × 14 = 70 рядов</strong></div>
-<div class="row"><span>Неполные палеты</span><strong id="shift-vPartial">0 рядов</strong></div>
+<div class="row"><span>Проехано по расчётам брака</span><strong id="shift-vAuto">0 рядов</strong></div>
 <div class="row"><span>Всего рядов</span><strong id="shift-totalRows">113</strong></div>
 <div class="row"><span>Этикеток в одном ряду</span><strong id="shift-vPerRow">4 800</strong></div>
 </div></div>
 <div class="actions"><button id="shift-reset" class="secondary">Очистить значения смены</button></div>
-<p class="hint">Формула: (начальный остаток + полные палеты × рядов в палете + сумма рядов всех неполных палет + ряды в конце смены) × этикеток в ряду.</p>
+<p class="hint">Формула: (начальный остаток + ряды, рассчитанные на вкладке брака + ряды в конце смены) × этикеток в одном ряду.</p>
 </section>
 <section class="card">
 <h2>Расчёт времени простоев</h2>
@@ -425,6 +416,7 @@ function renderHistory(){
   </div>`;
  }).join('');
 }
+window.getDefectShiftData=()=>{const p=active();const history=p.history||[];const labels=history.reduce((sum,h)=>sum+(Number(h.labels)||0),0);const last=history.length?history[history.length-1]:null;const c=last?.config||p;const labelsPerRow=(Number(c.innerPerRow)||Number(p.innerPerRow)||0)*(Number(c.perStack)||Number(p.perStack)||0);return {productName:p.name,labels,labelsPerRow,rows:labelsPerRow>0?labels/labelsPerRow:0,records:history.length};};
 function renderProductList(){
  const box=$('productList');
  box.innerHTML=products.map(p=>`<div class="product-row">
@@ -532,7 +524,7 @@ function deleteProduct(id){
  saveData();closeProductForm();renderActiveProduct();
 }
 $('productSelect').addEventListener('change',()=>{
- currentInputsToProduct();orderInnerRows=null;orderInnerTotal=null;selectedId=$('productSelect').value;saveData();renderActiveProduct();
+ currentInputsToProduct();orderInnerRows=null;orderInnerTotal=null;selectedId=$('productSelect').value;saveData();renderActiveProduct();window.dispatchEvent(new Event('defect-history-updated'));
 });
 $('newProductTop').addEventListener('click',()=>openProductForm());
 $('newProductBottom').addEventListener('click',()=>openProductForm());
@@ -560,7 +552,7 @@ $('calculate').addEventListener('click',()=>{
  $('capacityInfo').textContent=`Стандартные параметры продукта восстановлены: ${fmt(p.innerRows)} рядов × ${fmt(p.innerPerRow||p.perRow)} стопок × ${fmt(p.perStack)} этикеток = ${fmt(p.inner)} этикеток.`;
  $('startRows').value=r.er;$('startPacks').value=r.ep;
  $('endRows').value=0;$('endPacks').value=0;
- renderHistory();clearResult();
+ renderHistory();clearResult();window.dispatchEvent(new Event('defect-history-updated'));
  $('formula').textContent=`Внутренняя палета №${p.history.length} продукта «${p.name}» сохранена. Остаток с последней европалеты автоматически перенесён в начало следующей внутренней палеты: ${r.er} рядов и ${r.ep} стопок.`;
  currentResult=null;setWarning('');
 });
@@ -570,14 +562,14 @@ $('undo').addEventListener('click',()=>{
  const removed=p.history.pop();
  const last=p.history[p.history.length-1];
  p.startRows=last?last.er:removed.sr;p.startPacks=last?last.ep:removed.sp;
- saveData();renderActiveProduct();
+ saveData();renderActiveProduct();window.dispatchEvent(new Event('defect-history-updated'));
  $('formula').textContent='Последняя запись отменена. Начальное положение восстановлено по предыдущей записи.';
 });
 $('reset').addEventListener('click',()=>{
  const p=active();if(!p.history.length&&!p.startRows&&!p.startPacks)return;
  if(!confirm(`Сбросить историю и остаток продукта «${p.name}»? Это действие нельзя отменить.`))return;
  p.history=[];p.startRows=0;p.startPacks=0;
- saveData();renderActiveProduct();
+ saveData();renderActiveProduct();window.dispatchEvent(new Event('defect-history-updated'));
  $('formula').textContent='История и остаток выбранного продукта сброшены.';
 });
 ['startRows','startPacks','endRows','endPacks'].forEach(id=>{
@@ -590,36 +582,20 @@ renderActiveProduct();
 
 </script>
 <script>
-
 (()=>{
 const $=id=>document.getElementById(id);
-const KEY='shiftOutputProducts_v2';
-let products={};
-try{products=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){products={}}
-if(!Object.keys(products).length) products={'Стандартный продукт':{rowsPerPallet:14,labelsPerRow:4800}};
-let active=Object.keys(products)[0], partialCount=3;
-const fmt=n=>Number(n||0).toLocaleString('ru-RU');
+const fmt=n=>Number(n||0).toLocaleString('ru-RU',{maximumFractionDigits:2});
 const fmtDuration=hours=>{const mins=Math.max(0,Math.round(hours*60));return Math.floor(mins/60)+' ч '+String(mins%60).padStart(2,'0')+' мин'};
-function persist(){localStorage.setItem(KEY,JSON.stringify(products))}
-function renderProducts(){const s=$('shift-product');s.innerHTML='';Object.keys(products).forEach(name=>{const o=document.createElement('option');o.value=name;o.textContent=name;s.appendChild(o)});s.value=active;loadProduct()}
-function loadProduct(){const p=products[active];$('shift-rowsPerPallet').value=p.rowsPerPallet??0;$('shift-labelsPerRow').value=p.labelsPerRow??0;calc()}
-function saveCurrent(){const r=Number($('shift-rowsPerPallet').value),l=Number($('shift-labelsPerRow').value);if(!Number.isInteger(r)||r<1||!Number.isInteger(l)||l<1){alert('Укажи целые положительные значения параметров.');return false}products[active]={rowsPerPallet:r,labelsPerRow:l};persist();calc();return true}
+let linked={productName:'—',labels:0,labelsPerRow:0,rows:0,records:0};
 function val(id){const n=Number($(id).value);return Number.isFinite(n)&&n>=0?n:0}
-function addPartial(value=0){partialCount++;const wrap=document.createElement('div');wrap.className='row';wrap.style.alignItems='center';wrap.dataset.partial='1';const label=document.createElement('label');label.textContent='Неполная палета №'+partialCount;label.style.margin='0';label.style.flex='1';const input=document.createElement('input');input.type='number';input.min='0';input.step='1';input.value=value;input.style.maxWidth='125px';input.setAttribute('aria-label','Количество рядов в неполной палете №'+partialCount);input.addEventListener('input',calc);const del=document.createElement('button');del.type='button';del.className='secondary';del.textContent='Удалить';del.style.padding='9px 10px';del.addEventListener('click',()=>{wrap.remove();renumberPartials();calc()});wrap.append(label,input,del);$('shift-partials').appendChild(wrap);calc()}
-function renumberPartials(){[...$('shift-partials').children].forEach((el,i)=>{const n=i+1;el.querySelector('label').textContent='Неполная палета №'+n;el.querySelector('input').setAttribute('aria-label','Количество рядов в неполной палете №'+n)})}
-function calc(){const start=val('shift-startRows'),end=val('shift-endRows'),full=val('shift-fullPallets'),r=Number($('shift-rowsPerPallet').value)||0,l=Number($('shift-labelsPerRow').value)||0;const partialValues=[...$('shift-partials').querySelectorAll('input')].map(x=>{const n=Number(x.value);return Number.isFinite(n)&&n>=0?n:0});const partialTotal=partialValues.reduce((a,b)=>a+b,0),fullRows=full*r,total=start+end+fullRows+partialTotal,labels=total*l;$('shift-vStart').textContent=fmt(start)+' рядов';$('shift-vEnd').textContent=fmt(end)+' рядов';$('shift-vFull').textContent=fmt(full)+' × '+fmt(r)+' = '+fmt(fullRows)+' рядов';$('shift-vPartial').textContent=partialValues.map(fmt).join(' + ')+(partialValues.length?' = ':'')+fmt(partialTotal)+' рядов';$('shift-totalRows').textContent=fmt(total);$('shift-vPerRow').textContent=fmt(l);$('shift-totalLabels').textContent=(r>0&&l>0?fmt(labels)+' этикеток':'Сначала настрой параметры продукта');
-const shift=Number($('shift-shiftHours').value)||0,speed=Number($('shift-lineSpeed').value)||0,run=speed>0?labels/speed:0,raw=Math.max(0,shift-run);
-// Округляем вниз именно время работы до предыдущих 15 минут.
-const runMinutes=Math.max(0,Math.floor((run*60+1e-9)/15)*15);
-const roundedRunHours=runMinutes/60;
-// Время простоя для оформления — смена минус округлённое время работы.
-const downtimeToSchedule=Math.max(0,shift-roundedRunHours);
-$('shift-runTime').textContent=fmtDuration(run);$('shift-rawDowntime').textContent=fmtDuration(raw);$('shift-roundedDowntimeCheck').textContent=fmtDuration(roundedRunHours);$('shift-downtimeToSchedule').textContent=fmtDuration(downtimeToSchedule);$('shift-downtimeLabels').textContent=fmt(labels)+' этикеток';}
-$('shift-product').addEventListener('change',e=>{active=e.target.value;loadProduct()});$('shift-saveProduct').addEventListener('click',()=>{if(saveCurrent())alert('Параметры продукта сохранены.')});$('shift-addProduct').addEventListener('click',()=>{const name=prompt('Название нового продукта:');if(!name||!name.trim())return;const clean=name.trim();if(products[clean]){alert('Такой продукт уже есть.');active=clean;renderProducts();return}products[clean]={rowsPerPallet:0,labelsPerRow:0};active=clean;persist();renderProducts();alert('Продукт добавлен. Укажи его параметры: рядов в полной палете и этикеток в одном ряду.')});$('shift-addPartial').addEventListener('click',()=>addPartial(0));['shift-startRows','shift-endRows','shift-fullPallets','shift-shiftHours','shift-lineSpeed'].forEach(id=>$(id).addEventListener('input',calc));['shift-rowsPerPallet','shift-labelsPerRow'].forEach(id=>$(id).addEventListener('input',()=>{products[active][id]=Number($(id).value)||0;persist();calc()}));$('shift-reset').addEventListener('click',()=>{['shift-startRows','shift-endRows','shift-fullPallets'].forEach(id=>$(id).value=0);[...$('shift-partials').querySelectorAll('input')].forEach(x=>x.value=0);calc()});
-// Три стартовые строки; можно добавлять и удалять любое количество.
-addPartial(12);addPartial(13);addPartial(5);renderProducts();calc();
+function syncFromDefect(){if(typeof window.getDefectShiftData==='function')linked=window.getDefectShiftData();$('shift-linkedProduct').textContent=linked.productName||'—';$('shift-labelsPerRow').textContent=fmt(linked.labelsPerRow);$('shift-autoRows').textContent=fmt(linked.rows)+' рядов';$('shift-recordCount').textContent=fmt(linked.records);calc()}
+function calc(){const start=val('shift-startRows'),end=val('shift-endRows'),autoRows=Number(linked.rows)||0,labelsPerRow=Number(linked.labelsPerRow)||0,total=start+autoRows+end,labels=total*labelsPerRow;$('shift-vStart').textContent=fmt(start)+' рядов';$('shift-vEnd').textContent=fmt(end)+' рядов';$('shift-vAuto').textContent=fmt(autoRows)+' рядов';$('shift-totalRows').textContent=fmt(total);$('shift-vPerRow').textContent=fmt(labelsPerRow);$('shift-totalLabels').textContent=labelsPerRow>0?fmt(labels)+' этикеток':'Выбери продукт и рассчитай брак';
+const shift=Number($('shift-shiftHours').value)||0,speed=Number($('shift-lineSpeed').value)||70000,run=speed>0?labels/speed:0,raw=Math.max(0,shift-run);const runMinutes=Math.max(0,Math.floor((run*60+1e-9)/15)*15),roundedRunHours=runMinutes/60,downtimeToSchedule=Math.max(0,shift-roundedRunHours);$('shift-runTime').textContent=fmtDuration(run);$('shift-rawDowntime').textContent=fmtDuration(raw);$('shift-roundedDowntimeCheck').textContent=fmtDuration(roundedRunHours);$('shift-downtimeToSchedule').textContent=fmtDuration(downtimeToSchedule);$('shift-downtimeLabels').textContent=fmt(labels)+' этикеток';}
+['shift-startRows','shift-endRows','shift-shiftHours','shift-lineSpeed'].forEach(id=>$(id).addEventListener('input',calc));
+$('shift-reset').addEventListener('click',()=>{['shift-startRows','shift-endRows'].forEach(id=>$(id).value=0);calc()});
+window.addEventListener('defect-history-updated',syncFromDefect);
+syncFromDefect();
 })();
-
 </script>
 <script>
 (()=>{const buttons=[...document.querySelectorAll("[data-tab]")];buttons.forEach(btn=>btn.addEventListener("click",()=>{const name=btn.dataset.tab;document.getElementById("panel-defect").hidden=name!=="defect";document.getElementById("panel-shift").hidden=name!=="shift";buttons.forEach(b=>b.classList.toggle("active",b===btn));window.scrollTo(0,0)}));})();
