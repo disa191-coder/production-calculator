@@ -149,6 +149,42 @@ input[type=number]{font-variant-numeric:tabular-nums}
 <div class="info">История и перенос остатка хранятся отдельно для каждого продукта на этом устройстве и в этом браузере.</div>
 </section>
 
+
+<section class="card" id="productionTransfer">
+<h2>Производственный калькулятор — итоги сортировки</h2>
+<p class="section-note">Данные автоматически поступают из сохранённых расчётов внутренних палет выбранного продукта.</p>
+<div class="resultgrid">
+ <div class="stat"><small>Всего этикеток прошло сортировку</small><strong id="prodTotal">0</strong></div>
+ <div class="stat"><small>Годные этикетки</small><strong id="prodGood">0</strong></div>
+ <div class="stat"><small>Суммарный брак</small><strong id="prodDefect">0</strong></div>
+ <div class="stat"><small>Отсортировано внутренних палет</small><strong id="prodPallets">0</strong></div>
+</div>
+<div class="info" id="prodTransferStatus">Итоги обновляются автоматически после сохранения каждого расчёта.</div>
+<div class="grid" style="margin-top:14px">
+ <div class="field"><label for="prodSpeed">Скорость линии, этикеток/час</label><input id="prodSpeed" type="number" min="1" step="1" value="70000"></div>
+ <div class="field"><label for="prodShiftHours">Длительность смены, часов</label><input id="prodShiftHours" type="number" min="0.25" max="24" step="0.25" value="12"></div>
+</div>
+<div class="resultgrid" style="margin-top:12px">
+ <div class="stat"><small>Расчётное время работы</small><strong id="prodRunTime">—</strong></div>
+ <div class="stat"><small>Общий расчётный простой</small><strong id="prodDowntime">—</strong></div>
+</div>
+<div class="info">Время работы рассчитывается по общему количеству этикеток, прошедших сортировку, и скорости линии. Время работы округляется вниз до ближайших 15 минут.</div>
+<h3>Во время смены — записывай коды остановок</h3>
+<div class="field"><label for="prodDowntimeCode">Код причины простоя</label><select id="prodDowntimeCode">
+<option value="Перестройка">Перестройка</option><option value="Неисправность оборудования">Неисправность оборудования</option><option value="Ожидание материала">Ожидание материала</option><option value="Проблема с качеством">Проблема с качеством</option><option value="Нет оператора / персонала">Нет оператора / персонала</option><option value="Другое">Другое</option>
+</select></div>
+<button class="secondary" id="addProdCode" type="button" style="width:100%;margin-top:10px">＋ Записать код остановки</button>
+<div id="prodCodeLog" class="formula">Коды остановок пока не записаны.</div>
+<h3>В конце смены — укажи фактическое время</h3>
+<p class="section-note">Введи продолжительность каждой остановки. Приложение сравнит сумму с общим расчётным простоем.</p>
+<div id="prodDowntimeEntries" class="formula">Сначала добавь коды остановок во время смены.</div>
+<div class="resultgrid" style="margin-top:12px">
+ <div class="stat"><small>Фактические простои по кодам</small><strong id="prodActualDowntime">—</strong></div>
+ <div class="stat"><small>Разница с расчётным простоем</small><strong id="prodDowntimeDiff">—</strong></div>
+</div>
+<div class="info" id="prodDowntimeCheck">После ввода продолжительности появится сверка.</div>
+</section>
+
 <section class="card" id="productManager">
 <details class="settings-details">
 <summary class="settings-summary">Настройки продуктов</summary>
@@ -266,6 +302,10 @@ function updateOrderInnerRows(){
  if(!p)return;
  const rows=Number($('orderInnerRows').value);
  if(!Number.isSafeInteger(rows)||rows<1||rows>14){
+  orderInnerRows=null;
+  orderInnerTotal=null;
+  clearResult();
+  currentResult=null;
   setWarning('Количество рядов внутренней палеты должно быть целым числом от 1 до 14.');
   return;
  }
@@ -295,6 +335,69 @@ function renderProductSelect(){
  $('productSelect').innerHTML=products.map(p=>`<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)}</option>`).join('');
  $('productSelect').value=selectedId;
 }
+
+function renderProductionSummary(){
+ const p=active();
+ const records=p.history||[];
+ const total=records.reduce((sum,h)=>sum+Number(h.inner??h.config?.inner??0),0);
+ const good=records.reduce((sum,h)=>sum+Number(h.labels||0),0);
+ const defect=records.reduce((sum,h)=>sum+Number(h.defect||0),0);
+ $('prodTotal').textContent=fmt(total);
+ $('prodGood').textContent=fmt(good);
+ $('prodDefect').textContent=fmt(defect);
+ $('prodPallets').textContent=fmt(records.length);
+ $('prodTransferStatus').textContent=records.length
+  ? `Передано автоматически: ${records.length} внутренних палет продукта «${p.name}». Всего = годные + брак.`
+  : `Для продукта «${p.name}» пока нет сохранённых сортировок.`;
+ calculateProductionTime();
+}
+
+const SHIFT_LOG_KEY='productionPalletCalculator_shiftCodes_v1';
+let shiftCodes=[];
+function durationText(minutes){
+ const m=Math.max(0,Math.round(minutes));
+ return `${Math.floor(m/60)} ч ${m%60} мин`;
+}
+function floorQuarter(minutes){return Math.floor(minutes/15)*15;}
+function getShiftMinutes(){return Math.round((Number($('prodShiftHours').value)||12)*60);}
+function calculateProductionTime(){
+ const speed=Number($('prodSpeed').value);
+ const shift=getShiftMinutes();
+ const total=Number($('prodTotal').textContent.replace(/\s/g,''))||0;
+ if(!Number.isFinite(speed)||speed<=0||shift<=0){$('prodRunTime').textContent='Проверь данные';$('prodDowntime').textContent='—';return}
+ const rawMinutes=total/speed*60;
+ const run=floorQuarter(rawMinutes);
+ const down=shift-run;
+ $('prodRunTime').textContent=durationText(run);
+ $('prodDowntime').textContent=durationText(Math.max(0,down));
+ $('prodDowntime').className=down<0?'red':'';
+ $('prodDowntimeCheck').textContent=down<0?'Расчётное время работы превышает длительность смены. Проверь скорость, выпуск или длительность смены.':'Укажи фактическую длительность остановок в конце смены — приложение сравнит её с расчётным простоем.';
+ renderShiftCodes();
+}
+function saveShiftCodes(){try{localStorage.setItem(SHIFT_LOG_KEY,JSON.stringify(shiftCodes))}catch(e){}}
+function loadShiftCodes(){try{const v=JSON.parse(localStorage.getItem(SHIFT_LOG_KEY)||'[]');shiftCodes=Array.isArray(v)?v:[]}catch(e){shiftCodes=[]}}
+function renderShiftCodes(){
+ const log=$('prodCodeLog'),entries=$('prodDowntimeEntries');
+ if(!shiftCodes.length){log.textContent='Коды остановок пока не записаны.';entries.textContent='Сначала добавь коды остановок во время смены.';$('prodActualDowntime').textContent='—';$('prodDowntimeDiff').textContent='—';return}
+ log.innerHTML=shiftCodes.map((x,i)=>`${i+1}. ${escapeHtml(x.code)}`).join('<br>');
+ entries.innerHTML=shiftCodes.map((x,i)=>`<div style="padding:8px 0;border-bottom:1px solid var(--line)"><b>${i+1}. ${escapeHtml(x.code)}</b><div class="grid" style="margin-top:7px"><div class="field"><label>Часы</label><input type="number" min="0" step="1" inputmode="numeric" data-dt-hours="${i}" value="${Number(x.hours)||0}"></div><div class="field"><label>Минуты</label><input type="number" min="0" max="59" step="1" inputmode="numeric" data-dt-minutes="${i}" value="${Number(x.minutes)||0}"></div></div></div>`).join('')+`<button class="secondary" id="clearProdCodes" type="button" style="width:100%;margin-top:10px">Очистить коды смены</button>`;
+ entries.querySelectorAll('input').forEach(el=>el.addEventListener('input',()=>{const i=Number(el.dataset.dtHours??el.dataset.dtMinutes);const row=shiftCodes[i];row.hours=Math.max(0,Number(entries.querySelector(`[data-dt-hours="${i}"]`).value)||0);row.minutes=Math.min(59,Math.max(0,Number(entries.querySelector(`[data-dt-minutes="${i}"]`).value)||0));saveShiftCodes();updateActualDowntime()}));
+ $('clearProdCodes').addEventListener('click',()=>{if(confirm('Очистить коды и введённое время этой смены?')){shiftCodes=[];saveShiftCodes();renderShiftCodes()}});
+ updateActualDowntime();
+}
+function updateActualDowntime(){
+ const actual=shiftCodes.reduce((sum,x)=>sum+(Number(x.hours)||0)*60+(Number(x.minutes)||0),0);
+ const speed=Number($('prodSpeed').value)||70000,total=Number($('prodTotal').textContent.replace(/\s/g,''))||0;
+ const expected=getShiftMinutes()-floorQuarter(total/speed*60);
+ const diff=actual-Math.max(0,expected);
+ $('prodActualDowntime').textContent=durationText(actual);
+ $('prodDowntimeDiff').textContent=(diff>0?'+':'')+durationText(Math.abs(diff));
+ $('prodDowntimeCheck').textContent=diff===0?'Сверка совпадает: фактические простои равны расчётному простою.':diff>0?`Фактические простои больше расчётного простоя на ${durationText(diff)}. Проверь записи.`:`Не распределено ${durationText(-diff)} расчётного простоя.`;
+}
+$('addProdCode').addEventListener('click',()=>{shiftCodes.push({code:$('prodDowntimeCode').value,hours:0,minutes:0});saveShiftCodes();renderShiftCodes()});
+$('prodSpeed').addEventListener('input',calculateProductionTime);
+$('prodShiftHours').addEventListener('input',calculateProductionTime);
+
 function renderActiveProduct(){
  const p=active();if(!p)return;
  $('cfgInner').textContent=fmt(p.inner);
@@ -312,7 +415,8 @@ function renderActiveProduct(){
  $('endRows').value=0;$('endPacks').value=0;
  clearResult();$('formula').textContent='Введи конечное положение, чтобы увидеть расчёт.';
  setWarning('');
- renderHistory();renderProductSelect();renderProductList();
+ renderHistory();
+ renderProductionSummary();renderProductSelect();renderProductList();
 }
 function escapeHtml(value){
  return String(value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
@@ -498,7 +602,7 @@ $('calculate').addEventListener('click',()=>{
  $('capacityInfo').textContent=`Стандартные параметры продукта восстановлены: ${fmt(p.innerRows)} рядов × ${fmt(p.innerPerRow||p.perRow)} стопок × ${fmt(p.perStack)} этикеток = ${fmt(p.inner)} этикеток.`;
  $('startRows').value=r.er;$('startPacks').value=r.ep;
  $('endRows').value=0;$('endPacks').value=0;
- renderHistory();clearResult();
+ renderHistory();renderProductionSummary();clearResult();
  $('formula').textContent=`Внутренняя палета №${p.history.length} продукта «${p.name}» сохранена. Остаток с последней европалеты автоматически перенесён в начало следующей внутренней палеты: ${r.er} рядов и ${r.ep} стопок.`;
  currentResult=null;setWarning('');
 });
@@ -521,6 +625,7 @@ $('reset').addEventListener('click',()=>{
 ['startRows','startPacks','endRows','endPacks'].forEach(id=>{
  $(id).addEventListener('input',()=>{currentInputsToProduct();preview();saveData()});
 });
+loadShiftCodes();
 loadData();
 renderActiveProduct();
 </script>
