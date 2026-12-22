@@ -220,9 +220,11 @@ function saveData(){
   localStorage.setItem(STORAGE_KEY,JSON.stringify({products,selectedId}));
   $('storageNotice').textContent='Изменения сохранены на этом устройстве.';
   $('storageNotice').style.display='block';
+  return true;
  }catch(e){
   $('storageNotice').textContent='Не удалось сохранить данные браузера. Проверь настройки приватного режима или свободное место.';
   $('storageNotice').style.display='block';
+  return false;
  }
 }
 function active(){return products.find(p=>p.id===selectedId)||products[0]}
@@ -281,7 +283,7 @@ function validate(){
  if(stacks>maxStacks(p))return {error:`По введённым положениям получилось ${fmt(stacks)} стопок, а во внутренней палете продукта максимум ${fmt(maxStacks(p))}. Проверь конечное положение.`};
  const labels=stacks*p.perStack;
  if(labels>p.inner)return {error:'Количество годных этикеток превышает количество этикеток во внутренней палете.'};
- return {sr,sp,closed,er,ep,start,end,stacks,labels,defect:p.inner-labels,config:{inner:p.inner,perStack:p.perStack,perRow:p.perRow,rows:p.rows},productName:p.name};
+ return {sr,sp,closed,er,ep,start,end,stacks,labels,defect:p.inner-labels,config:{inner:p.inner,perStack:p.perStack,perRow:p.perRow,rows:p.rows,innerRows:p.innerRows},productName:p.name};
 }
 function preview(){
  const r=validate();
@@ -303,7 +305,7 @@ function renderHistory(){
   const c=h.config||p;
   return `<div class="history-item">
    <div class="history-head"><span>Внутренняя палета №${i+1}</span><span class="${h.defect===0?'green':'red'}">Брак ${fmt(h.defect)}</span></div>
-   <div class="history-detail">Начало: ${h.sr} рядов + ${h.sp} стопок.<br>Автоматически закрыто европалет: ${h.closed}. Конец: ${h.er} рядов + ${h.ep} стопок.<br>Отсортировано: ${fmt(h.stacks)} стопок = ${fmt(h.labels)} этикеток.<br>Параметры на момент расчёта: ${fmt(c.inner)} этикеток на палете; ${fmt(c.perStack)} в стопке; ${fmt(c.perRow)} стопок в ряду; ${fmt(c.rows)} рядов.</div>
+   <div class="history-detail">Начало: ${h.sr} рядов + ${h.sp} стопок.<br>Автоматически закрыто европалет: ${h.closed}. Конец: ${h.er} рядов + ${h.ep} стопок.<br>Отсортировано: ${fmt(h.stacks)} стопок = ${fmt(h.labels)} этикеток.<br>Параметры на момент расчёта: ${fmt(c.inner)} этикеток на палете; ${fmt(c.perStack)} в стопке; ${fmt(c.perRow)} стопок в ряду; ${fmt(c.rows)} рядов на евро; ${fmt(c.innerRows||'—')} рядов во внутренней палете.</div>
   </div>`;
  }).join('');
 }
@@ -333,25 +335,67 @@ function saveProductForm(){
  const name=$('pName').value.trim();
  const inner=Number($('pInner').value),perStack=Number($('pStack').value);
  const perRow=Number($('pPerRow').value),rows=Number($('pRows').value);
- const innerRows=Number($('pInnerRows').value);
+ // Если поле рядов внутренней палеты оставили пустым, рассчитываем значение
+ // по вместимости: этикетки / (этикетки в стопке × стопок в ряду).
+ const innerRowsInput=$('pInnerRows').value.trim();
+ const innerRows=innerRowsInput===''?Math.max(1,Math.ceil(inner/(perStack*perRow))):Number(innerRowsInput);
  const vals=[inner,perStack,perRow,rows,innerRows];
  const warn=$('formWarning');
  if(!name){warn.textContent='Введи название продукта.';warn.style.display='block';return}
- if(vals.some(v=>!Number.isSafeInteger(v)||v<=0)){warn.textContent='Все четыре параметра должны быть целыми положительными числами.';warn.style.display='block';return}
- if(inner<perStack){warn.textContent='Количество этикеток во внутренней палете не может быть меньше количества этикеток в одной стопке.';warn.style.display='block';return}
- if(perRow*rows>1000000){warn.textContent='Слишком большая вместимость европалеты. Проверь стопки в ряду и количество рядов.';warn.style.display='block';return}
- if(products.some(p=>p.name.toLowerCase()===name.toLowerCase()&&p.id!==editingId)){warn.textContent='Продукт с таким названием уже существует. Выбери другое название.';warn.style.display='block';return}
+ if(vals.some(v=>!Number.isSafeInteger(v)||v<=0)){
+  warn.textContent='Заполни все параметры целыми положительными числами. Ряды внутренней палеты можно оставить пустыми — значение рассчитается автоматически.';
+  warn.style.display='block';return;
+ }
+ if(inner<perStack){
+  warn.textContent='Количество этикеток во внутренней палете не может быть меньше количества этикеток в одной стопке.';
+  warn.style.display='block';return;
+ }
+ if(perRow*rows>1000000){
+  warn.textContent='Слишком большая вместимость европалеты. Проверь стопки в ряду и количество рядов.';
+  warn.style.display='block';return;
+ }
+ if(products.some(p=>p.name.toLowerCase()===name.toLowerCase()&&p.id!==editingId)){
+  warn.textContent='Продукт с таким названием уже существует. Выбери другое название.';
+  warn.style.display='block';return;
+ }
+ let updatedProducts;
+ let newSelectedId=selectedId;
  if(editingId){
   const p=products.find(x=>x.id===editingId);
+  if(!p){
+   warn.textContent='Не удалось найти продукт для изменения. Закрой форму и открой настройки продукта заново.';
+   warn.style.display='block';return;
+  }
   const changed=p.inner!==inner||p.perStack!==perStack||p.perRow!==perRow||p.rows!==rows||p.innerRows!==innerRows;
-  p.name=name;p.inner=inner;p.perStack=perStack;p.perRow=perRow;p.rows=rows;p.innerRows=innerRows;
-  if(changed){p.startRows=0;p.startPacks=0;}
-  selectedId=p.id;
-  saveData();closeProductForm();renderActiveProduct();
-  if(changed){$('formula').textContent='Параметры продукта изменены. История сохранена, начальное положение сброшено на пустую европалету.';}
+  const updated={...p,name,inner,perStack,perRow,rows,innerRows};
+  if(changed){updated.startRows=0;updated.startPacks=0;}
+  updatedProducts=products.map(x=>x.id===editingId?updated:x);
+  newSelectedId=updated.id;
  }else{
   const p={id:makeId(),name,inner,perStack,perRow,rows,innerRows,startRows:0,startPacks:0,history:[]};
-  products.push(p);selectedId=p.id;saveData();closeProductForm();renderActiveProduct();
+  updatedProducts=[...products,p];
+  newSelectedId=p.id;
+ }
+ // Сначала проверяем запись в хранилище; форму закрываем только после успеха.
+ const previousProducts=products,previousSelectedId=selectedId;
+ products=updatedProducts;
+ selectedId=newSelectedId;
+ if(!saveData()){
+  products=previousProducts;
+  selectedId=previousSelectedId;
+  warn.textContent='Браузер не сохранил изменения. Форма оставлена открытой. Проверь разрешение на хранение данных сайта и повтори сохранение.';
+  warn.style.display='block';
+  return;
+ }
+ const wasEdit=Boolean(editingId);
+ const changedEdit=wasEdit&&(()=>{
+  const old=previousProducts.find(x=>x.id===editingId);
+  return old&&(old.inner!==inner||old.perStack!==perStack||old.perRow!==perRow||old.rows!==rows||old.innerRows!==innerRows);
+ })();
+ closeProductForm();
+ renderActiveProduct();
+ if(changedEdit){
+  $('formula').textContent='Параметры продукта изменены. История сохранена, начальное положение сброшено на пустую европалету.';
  }
 }
 function deleteProduct(id){
