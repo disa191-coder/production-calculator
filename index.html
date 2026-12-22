@@ -255,7 +255,7 @@ function renderActiveProduct(){
  $('cfgPerRow').textContent=fmt(p.perRow);
  $('cfgRows').textContent=fmt(p.rows);
  $('cfgInnerRows').textContent=fmt(p.innerRows);
- $('capacityInfo').textContent=`Одна европалета = ${fmt(productEuro(p))} стопок. Во внутренней палете: ${fmt(p.innerRows)} рядов × ${fmt(p.perRow)} стопок × ${fmt(p.perStack)} этикеток = ${fmt(p.inner)} этикеток. Закрытие европалеты определяется автоматически по переходу через её вместимость.`;
+ $('capacityInfo').textContent=`Одна европалета = ${fmt(productEuro(p))} стопок. Во внутренней палете: ${fmt(p.innerRows)} рядов × ${fmt(p.innerPerRow||p.perRow)} стопок × ${fmt(p.perStack)} этикеток = ${fmt(p.inner)} этикеток. Закрытие европалеты определяется автоматически по переходу через её вместимость.`;
  $('historyProductName').textContent=p.name;
  $('startRows').max=p.rows-1;$('startPacks').max=p.perRow-1;
  $('endRows').max=p.rows-1;$('endPacks').max=p.perRow-1;
@@ -356,7 +356,7 @@ function saveProductForm(){
  const warn=$('formWarning');
  if(!name){warn.textContent='Введи название продукта.';warn.style.display='block';return}
  if(vals.some(v=>!Number.isSafeInteger(v)||v<=0)){
-  warn.textContent='Заполни все параметры целыми положительными числами. Ряды внутренней палеты можно оставить пустыми — значение рассчитается автоматически.';
+  warn.textContent='Заполни все параметры внутренней палеты целыми положительными числами.';
   warn.style.display='block';return;
  }
  if(inner<perStack){
@@ -364,7 +364,7 @@ function saveProductForm(){
   warn.style.display='block';return;
  }
  if(innerPerRow*innerRows>1000000){
-  warn.textContent='Слишком большая вместимость европалеты. Проверь стопки в ряду и количество рядов.';
+  warn.textContent='Слишком большая вместимость внутренней палеты. Проверь её стопки в ряду и количество рядов.';
   warn.style.display='block';return;
  }
  if(products.some(p=>p.name.toLowerCase()===name.toLowerCase()&&p.id!==editingId)){
