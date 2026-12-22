@@ -189,16 +189,21 @@ input[type=number]{font-variant-numeric:tabular-nums}
 <h2>Данные за смену</h2>
 <div class="grid">
 <div class="field"><label for="shift-startRows">Начальный остаток, рядов</label><input id="shift-startRows" type="number" min="0" step="0.01" value="0"></div>
-<div class="field"><label for="shift-endRows">Проехал в конце смены, рядов</label><input id="shift-endRows" type="number" min="0" step="0.01" value="0"></div>
+<div class="field"><label for="shift-additionalRows">Дополнительные ряды</label><input id="shift-additionalRows" type="number" min="0" step="0.01" value="0"></div>
+<div class="field"><label for="shift-fullPallets">Полные палеты за смену, шт.</label><input id="shift-fullPallets" type="number" min="0" step="1" value="0"></div>
+<div class="field"><label for="shift-endRows">Ряды, проеханные в конце смены</label><input id="shift-endRows" type="number" min="0" step="0.01" value="0"></div>
 </div>
+<div class="row"><span>Рядов в одной полной палете</span><strong id="shift-rowsPerPallet">—</strong></div>
 <div class="row"><span>Проехано по расчётам брака</span><strong id="shift-autoRows">0 рядов</strong></div>
 <div class="row"><span>Количество расчётов брака</span><strong id="shift-recordCount">0</strong></div>
 <div class="result" aria-live="polite">
 <small>Итого за смену</small><div class="big" id="shift-totalLabels">542 400 этикеток</div>
 <div class="breakdown">
-<div class="row"><span>Начальный остаток</span><strong id="shift-vStart">7 рядов</strong></div>
-<div class="row"><span>Ряды в конце смены</span><strong id="shift-vEnd">11 рядов</strong></div>
+<div class="row"><span>Начальный остаток</span><strong id="shift-vStart">0 рядов</strong></div>
+<div class="row"><span>Дополнительные ряды</span><strong id="shift-vAdditional">0 рядов</strong></div>
+<div class="row"><span>Полные палеты</span><strong id="shift-vFullPallets">0 палет = 0 рядов</strong></div>
 <div class="row"><span>Проехано по расчётам брака</span><strong id="shift-vAuto">0 рядов</strong></div>
+<div class="row"><span>Ряды в конце смены</span><strong id="shift-vEnd">0 рядов</strong></div>
 <div class="row"><span>Всего рядов</span><strong id="shift-totalRows">113</strong></div>
 <div class="row"><span>Этикеток в одном ряду</span><strong id="shift-vPerRow">4 800</strong></div>
 </div></div>
@@ -416,7 +421,7 @@ function renderHistory(){
   </div>`;
  }).join('');
 }
-window.getDefectShiftData=()=>{const p=active();const history=p.history||[];const labels=history.reduce((sum,h)=>sum+(Number(h.labels)||0),0);const last=history.length?history[history.length-1]:null;const c=last?.config||p;const labelsPerRow=(Number(c.innerPerRow)||Number(p.innerPerRow)||0)*(Number(c.perStack)||Number(p.perStack)||0);return {productName:p.name,labels,labelsPerRow,rows:labelsPerRow>0?labels/labelsPerRow:0,records:history.length};};
+window.getDefectShiftData=()=>{const p=active();const history=p.history||[];const labels=history.reduce((sum,h)=>sum+(Number(h.labels)||0),0);const last=history.length?history[history.length-1]:null;const c=last?.config||p;const labelsPerRow=(Number(c.innerPerRow)||Number(p.innerPerRow)||0)*(Number(c.perStack)||Number(p.perStack)||0);return {productName:p.name,labels,labelsPerRow,rows:labelsPerRow>0?labels/labelsPerRow:0,rowsPerEuro:Number(p.rows)||0,records:history.length};};
 function renderProductList(){
  const box=$('productList');
  box.innerHTML=products.map(p=>`<div class="product-row">
@@ -586,13 +591,13 @@ renderActiveProduct();
 const $=id=>document.getElementById(id);
 const fmt=n=>Number(n||0).toLocaleString('ru-RU',{maximumFractionDigits:2});
 const fmtDuration=hours=>{const mins=Math.max(0,Math.round(hours*60));return Math.floor(mins/60)+' ч '+String(mins%60).padStart(2,'0')+' мин'};
-let linked={productName:'—',labels:0,labelsPerRow:0,rows:0,records:0};
+let linked={productName:'—',labels:0,labelsPerRow:0,rows:0,rowsPerEuro:0,records:0};
 function val(id){const n=Number($(id).value);return Number.isFinite(n)&&n>=0?n:0}
-function syncFromDefect(){if(typeof window.getDefectShiftData==='function')linked=window.getDefectShiftData();$('shift-linkedProduct').textContent=linked.productName||'—';$('shift-labelsPerRow').textContent=fmt(linked.labelsPerRow);$('shift-autoRows').textContent=fmt(linked.rows)+' рядов';$('shift-recordCount').textContent=fmt(linked.records);calc()}
-function calc(){const start=val('shift-startRows'),end=val('shift-endRows'),autoRows=Number(linked.rows)||0,labelsPerRow=Number(linked.labelsPerRow)||0,total=start+autoRows+end,labels=total*labelsPerRow;$('shift-vStart').textContent=fmt(start)+' рядов';$('shift-vEnd').textContent=fmt(end)+' рядов';$('shift-vAuto').textContent=fmt(autoRows)+' рядов';$('shift-totalRows').textContent=fmt(total);$('shift-vPerRow').textContent=fmt(labelsPerRow);$('shift-totalLabels').textContent=labelsPerRow>0?fmt(labels)+' этикеток':'Выбери продукт и рассчитай брак';
+function syncFromDefect(){if(typeof window.getDefectShiftData==='function')linked=window.getDefectShiftData();$('shift-linkedProduct').textContent=linked.productName||'—';$('shift-labelsPerRow').textContent=fmt(linked.labelsPerRow);$('shift-rowsPerPallet').textContent=fmt(linked.rowsPerEuro)+' рядов';$('shift-autoRows').textContent=fmt(linked.rows)+' рядов';$('shift-recordCount').textContent=fmt(linked.records);calc()}
+function calc(){const start=val('shift-startRows'),additional=val('shift-additionalRows'),fullPallets=Math.floor(val('shift-fullPallets')),end=val('shift-endRows'),autoRows=Number(linked.rows)||0,rowsPerEuro=Number(linked.rowsPerEuro)||0,fullPalletRows=fullPallets*rowsPerEuro,labelsPerRow=Number(linked.labelsPerRow)||0,total=start+additional+fullPalletRows+autoRows+end,labels=total*labelsPerRow;$('shift-vStart').textContent=fmt(start)+' рядов';$('shift-vAdditional').textContent=fmt(additional)+' рядов';$('shift-vFullPallets').textContent=fmt(fullPallets)+' палет = '+fmt(fullPalletRows)+' рядов';$('shift-vEnd').textContent=fmt(end)+' рядов';$('shift-vAuto').textContent=fmt(autoRows)+' рядов';$('shift-totalRows').textContent=fmt(total);$('shift-vPerRow').textContent=fmt(labelsPerRow);$('shift-totalLabels').textContent=labelsPerRow>0?fmt(labels)+' этикеток':'Выбери продукт и рассчитай брак';
 const shift=Number($('shift-shiftHours').value)||0,speed=Number($('shift-lineSpeed').value)||70000,run=speed>0?labels/speed:0,raw=Math.max(0,shift-run);const runMinutes=Math.max(0,Math.floor((run*60+1e-9)/15)*15),roundedRunHours=runMinutes/60,downtimeToSchedule=Math.max(0,shift-roundedRunHours);$('shift-runTime').textContent=fmtDuration(run);$('shift-rawDowntime').textContent=fmtDuration(raw);$('shift-roundedDowntimeCheck').textContent=fmtDuration(roundedRunHours);$('shift-downtimeToSchedule').textContent=fmtDuration(downtimeToSchedule);$('shift-downtimeLabels').textContent=fmt(labels)+' этикеток';}
-['shift-startRows','shift-endRows','shift-shiftHours','shift-lineSpeed'].forEach(id=>$(id).addEventListener('input',calc));
-$('shift-reset').addEventListener('click',()=>{['shift-startRows','shift-endRows'].forEach(id=>$(id).value=0);calc()});
+['shift-startRows','shift-additionalRows','shift-fullPallets','shift-endRows','shift-shiftHours','shift-lineSpeed'].forEach(id=>$(id).addEventListener('input',calc));
+$('shift-reset').addEventListener('click',()=>{['shift-startRows','shift-additionalRows','shift-fullPallets','shift-endRows'].forEach(id=>$(id).value=0);calc()});
 window.addEventListener('defect-history-updated',syncFromDefect);
 syncFromDefect();
 })();
