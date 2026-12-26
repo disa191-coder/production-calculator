@@ -396,9 +396,10 @@ function validate(){
  // При текущих параметрах внутренней палеты её вместимость меньше вместимости европалеты,
  // поэтому переход через границу может закрыть не более одной европалеты.
  const closed=end<start?1:0;
- const stacks=closed*euro+end-start;
- if(stacks<0)return {error:'Конечное положение не может быть раньше начального. Проверь введённые ряды и стопки.'};
- if(stacks>Math.floor(effectiveInner/p.perStack))return {error:`По введённым положениям получилось ${fmt(stacks)} стопок, а в текущей внутренней палете максимум ${fmt(Math.floor(effectiveInner/p.perStack))}. Проверь конечное положение.`};
+ const sortedStacks=closed*euro+end-start;
+ if(sortedStacks<0)return {error:'Конечное положение не может быть раньше начального. Проверь введённые ряды и стопки.'};
+ const stacks=sortedStacks+testStacks;
+ if(stacks>Math.floor(effectiveInner/p.perStack))return {error:`С учётом тестовой палеты получилось ${fmt(stacks)} стопок, а во внутренней палете максимум ${fmt(Math.floor(effectiveInner/p.perStack))}. Проверь количество добавленных стопок.`};
  const labels=stacks*p.perStack;
  if(labels>effectiveInner)return {error:'Количество годных этикеток превышает количество этикеток в текущей внутренней палете.'};
  return {sr,sp,closed,er,ep,start,end,sortedStacks,testStacks,stacks,labels,defect:effectiveInner-labels,inner:effectiveInner,innerRows:effectiveRows,config:{inner:effectiveInner,perStack:p.perStack,perRow:p.perRow,rows:p.rows,innerRows:effectiveRows,innerPerRow:p.innerPerRow||p.perRow},productName:p.name};
