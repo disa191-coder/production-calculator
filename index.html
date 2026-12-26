@@ -120,6 +120,11 @@ input[type=number]{font-variant-numeric:tabular-nums}
  <div class="field"><label for="endRows">Полных рядов осталось</label><input id="endRows" type="number" min="0" step="1" inputmode="numeric" value="0"></div>
  <div class="field"><label for="endPacks">Стопок в следующем ряду</label><input id="endPacks" type="number" min="0" step="1" inputmode="numeric" value="0"></div>
 </div>
+<div class="field" style="margin-top:12px">
+ <label for="testStacks">Стопок добавлено на тестовую палету после сортировки</label>
+ <input id="testStacks" type="number" min="0" step="1" inputmode="numeric" value="0">
+ <small class="section-note">Эти стопки прибавятся к отсортированному количеству. Их этикетки также вычтутся из общего количества внутренней палеты при расчёте брака.</small>
+</div>
 <details class="help"><summary>Как заполнить конечное положение</summary><div class="info">Указывай только остаток на последней незакрытой европалете. Если после закрытия предыдущей европалеты новая ещё пустая — введи 0 и 0. Начальный остаток повторно не прибавляй: калькулятор сравнит начало и конец автоматически.</div></details>
 <div id="warning" class="notice"></div>
 <div class="actions calculate-actions">
@@ -378,7 +383,8 @@ function escapeHtml(value){
 function validate(){
  const p=active();
  const sr=readInt('startRows'),sp=readInt('startPacks'),er=readInt('endRows'),ep=readInt('endPacks');
- const vals=[sr,sp,er,ep];
+ const testStacks=readInt('testStacks');
+ const vals=[sr,sp,er,ep,testStacks];
  if(vals.some(v=>!Number.isInteger(v)||v<0))return {error:'Все значения должны быть целыми неотрицательными числами.'};
  if(sr>=p.rows||er>=p.rows||sp>=p.perRow||ep>=p.perRow)
   return {error:`Для продукта «${p.name}»: максимум ${p.rows-1} рядов и ${p.perRow-1} дополнительных стопок в каждом ряду евро-палеты.`};
@@ -395,7 +401,7 @@ function validate(){
  if(stacks>Math.floor(effectiveInner/p.perStack))return {error:`По введённым положениям получилось ${fmt(stacks)} стопок, а в текущей внутренней палете максимум ${fmt(Math.floor(effectiveInner/p.perStack))}. Проверь конечное положение.`};
  const labels=stacks*p.perStack;
  if(labels>effectiveInner)return {error:'Количество годных этикеток превышает количество этикеток в текущей внутренней палете.'};
- return {sr,sp,closed,er,ep,start,end,stacks,labels,defect:effectiveInner-labels,inner:effectiveInner,innerRows:effectiveRows,config:{inner:effectiveInner,perStack:p.perStack,perRow:p.perRow,rows:p.rows,innerRows:effectiveRows,innerPerRow:p.innerPerRow||p.perRow},productName:p.name};
+ return {sr,sp,closed,er,ep,start,end,sortedStacks,testStacks,stacks,labels,defect:effectiveInner-labels,inner:effectiveInner,innerRows:effectiveRows,config:{inner:effectiveInner,perStack:p.perStack,perRow:p.perRow,rows:p.rows,innerRows:effectiveRows,innerPerRow:p.innerPerRow||p.perRow},productName:p.name};
 }
 function preview(){
  const r=validate();
@@ -407,7 +413,7 @@ function preview(){
  $('defect').className=r.defect===0?'green':'red';
  $('endPosition').textContent=`${r.closed} закрыто; ${r.er} р. + ${r.ep} ст.`;
  const e=productEuro(active()),p=active();
- $('formula').innerHTML=`Начало: ${r.sr} × ${fmt(p.perRow)} + ${r.sp} = ${fmt(r.start)} стопок.<br>Конец: ${r.er} × ${fmt(p.perRow)} + ${r.ep} = ${fmt(r.end)} стопок.<br>Автоматически закрыто европалет: <b>${r.closed}</b>.<br>Отсортировано: (${r.closed} × ${fmt(e)}) + ${fmt(r.end)} − ${fmt(r.start)} = <b>${fmt(r.stacks)} стопок</b>.<br>${fmt(r.stacks)} × ${fmt(p.perStack)} = <b>${fmt(r.labels)} годных этикеток</b>.<br>${fmt(r.inner)} − ${fmt(r.labels)} = <b>${fmt(r.defect)} брака</b>.`;
+ $('formula').innerHTML=`Начало: ${r.sr} × ${fmt(p.perRow)} + ${r.sp} = ${fmt(r.start)} стопок.<br>Конец: ${r.er} × ${fmt(p.perRow)} + ${r.ep} = ${fmt(r.end)} стопок.<br>Автоматически закрыто европалет: <b>${r.closed}</b>.<br>По конечному положению отсортировано: (${r.closed} × ${fmt(e)}) + ${fmt(r.end)} − ${fmt(r.start)} = ${fmt(r.sortedStacks)} стопок.<br>Добавлено на тестовую палету: ${fmt(r.testStacks)} стопок.<br>Всего годных с учётом тестовой палеты: ${fmt(r.sortedStacks)} + ${fmt(r.testStacks)} = <b>${fmt(r.stacks)} стопок</b>.<br>${fmt(r.stacks)} × ${fmt(p.perStack)} = <b>${fmt(r.labels)} годных этикеток</b>.<br>${fmt(r.inner)} − ${fmt(r.labels)} = <b>${fmt(r.defect)} брака</b>.`;
 }
 function renderHistory(){
  const p=active(),box=$('history');
@@ -417,7 +423,7 @@ function renderHistory(){
   const c=h.config||p;
   return `<div class="history-item">
    <div class="history-head"><span>Внутренняя палета №${i+1}</span><span class="${h.defect===0?'green':'red'}">Брак ${fmt(h.defect)}</span></div>
-   <div class="history-detail">Начало: ${h.sr} рядов + ${h.sp} стопок.<br>Автоматически закрыто европалет: ${h.closed}. Конец: ${h.er} рядов + ${h.ep} стопок.<br>Отсортировано: ${fmt(h.stacks)} стопок = ${fmt(h.labels)} этикеток.<br>Параметры на момент расчёта: ${fmt(c.inner)} этикеток на внутренней палете; ${fmt(c.perStack)} в стопке; ${fmt(c.perRow)} стопок в ряду евро-палеты; ${fmt(c.rows)} рядов на евро; ${fmt(c.innerRows||'—')} рядов во внутренней палете.</div>
+   <div class="history-detail">Начало: ${h.sr} рядов + ${h.sp} стопок.<br>Автоматически закрыто европалет: ${h.closed}. Конец: ${h.er} рядов + ${h.ep} стопок.<br>По конечному положению: ${fmt(h.sortedStacks??h.stacks)} стопок; добавлено на тестовую палету: ${fmt(h.testStacks||0)} стопок.<br>Всего годных: ${fmt(h.stacks)} стопок = ${fmt(h.labels)} этикеток.<br>Параметры на момент расчёта: ${fmt(c.inner)} этикеток на внутренней палете; ${fmt(c.perStack)} в стопке; ${fmt(c.perRow)} стопок в ряду евро-палеты; ${fmt(c.rows)} рядов на евро; ${fmt(c.innerRows||'—')} рядов во внутренней палете.</div>
   </div>`;
  }).join('');
 }
@@ -534,6 +540,8 @@ $('productSelect').addEventListener('change',()=>{
 });
 $('newProductTop').addEventListener('click',()=>openProductForm());
 $('newProductBottom').addEventListener('click',()=>openProductForm());
+$('testStacks').addEventListener('input',preview);
+$('testStacks').addEventListener('change',preview);
 ['pStack','pInnerPerRow','pInnerRows'].forEach(id=>$(id).addEventListener('input',updateInnerCapacityField));
 $('orderInnerRows').addEventListener('input',updateOrderInnerRows);
 $('orderInnerRows').addEventListener('change',updateOrderInnerRows);
